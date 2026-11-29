@@ -498,6 +498,7 @@ function buildBoardUI(v) {
   };
   const row1 = el('div', { class: 'padrow' });
   row1.append(
+    el('button', { class: 'ptool', title: 'Hide the tools · إخفاء الأدوات', onclick: () => setBoardToolsHidden(true) }, '➖ إخفاء الأدوات'), el('span', { class: 'sep' }),
     tool('pen', '✏️', 'Pen · قلم'), tool('hl', '🖍', 'Marker · هايلايتر'), tool('er', '🧽', 'Eraser · ممحاة'),
     el('span', { class: 'sep' }),
     tool('line', '╱', 'Line · خط'), tool('arrow', '➤', 'Arrow · سهم'), tool('rect', '▭', 'Rectangle · مستطيل'),
@@ -549,7 +550,6 @@ function buildBoardUI(v) {
     el('button', { class: 'ptool', title: 'Open a saved board file · استيراد سبورة', onclick: () => fileIn.click() }, '📂'),
     el('button', { class: 'ptool', title: 'Download page as picture · تصدير صورة', onclick: exportPNG }, '⬇ PNG'),
     imgIn, fileIn);
-  row2.append(el('span', { class: 'sep' }), el('button', { class: 'ptool', title: 'Hide the tools · إخفاء الأدوات', onclick: () => setBoardToolsHidden(true) }, '➖ إخفاء الأدوات'));
   const showBtn = el('button', { class: 'toolshow', title: 'Show the tools · إظهار الأدوات', onclick: () => setBoardToolsHidden(false) }, '➕ إظهار الأدوات');
   stage.append(showBtn);
   v.append(el('div', { class: 'padbar col' }, row1, row2), stage);

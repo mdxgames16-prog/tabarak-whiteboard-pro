@@ -682,7 +682,10 @@ $('#restoreFile').onchange = async (e) => {
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     const hadSW = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSW) location.reload(); });
-    navigator.serviceWorker.register('sw.js').catch(() => { });
+    navigator.serviceWorker.register('sw.js').then(r => {
+      r.update();
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update(); });
+    }).catch(() => { });
   }
   window.__ready = true;
 })();
