@@ -204,3 +204,8 @@ a.gdbtn{text-decoration:none}
 /* quran audio */
 .playbtn{font-weight:700}
 .loopbtn.on{background:#ffe9a8;border-color:#d4b13f}
+
+/* hide/show board tools */
+.toolshow{display:none;position:absolute;top:8px;inset-inline-start:8px;z-index:6;background:var(--navy);color:#fff;border:0;border-radius:8px;padding:8px 12px;font-size:14px;box-shadow:0 3px 10px #0004;cursor:pointer}
+body.tools-hidden .toolshow{display:inline-block}
+body.tools-hidden #boardView .padbar{display:none}

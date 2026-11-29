@@ -672,6 +672,7 @@ $('#restoreFile').onchange = async (e) => {
   S.qhl = (await DB.get('qhl')) || []; S.qbm = (await DB.get('qbm')) || [];
   S.tafsirSlug = (await DB.get('settings:tafsir')) || S.tafsirSlug;
   S.reciter = (await DB.get('settings:reciter')) || 'ar.alafasy';
+  if (await DB.get('settings:hideTools')) document.body.classList.add('tools-hidden');
   const at = await DB.get('settings:autoTranslate'); if (at !== undefined) S.tr.auto = at;
   await renderLib();
   S.openTabs = ((await DB.get('tabs')) || []).filter(id => S.files.some(f => f.id === id));
