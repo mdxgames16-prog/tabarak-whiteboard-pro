@@ -123,6 +123,60 @@
   /* ----- UI ----- */
   const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
+  /* Scattered, face-down word cards. opts: close(), closeLabel, edit() optional, extra[] buttons optional */
+  function renderCards(box, orig, opts) {
+    const board = el('div', { class: 'ocrboard', dir: 'rtl' });
+    const count = el('span', { class: 'small muted' });
+    function scatter() {
+      board.textContent = '';
+      const n = orig.length, W = Math.max(280, box.clientWidth ? box.clientWidth - 24 : 360);
+      const cw = W < 520 ? 118 : 150, ch = cw * 0.8, cols = Math.max(2, Math.floor(W / (cw + 14)));
+      const rows = Math.ceil(n / cols), cellW = W / cols, cellH = ch + 34;
+      const cells = shuffle(Array.from({ length: cols * rows }, (_, k) => k)).slice(0, n);
+      board.style.height = (rows * cellH + 20) + 'px';
+      shuffle(orig).forEach((t, k) => {
+        const c = cells[k], x = (c % cols) * cellW + (cellW - cw) / 2 + (Math.random() - 0.5) * (cellW - cw) * 0.9, y = Math.floor(c / cols) * cellH + 8 + (Math.random() - 0.5) * 22;
+        const card = el('div', { class: 'ocrflip', style: `width:${cw}px;height:${ch}px;left:${x}px;top:${y}px;transform:rotate(${(Math.random() * 10 - 5).toFixed(1)}deg)` },
+          el('div', { class: 'ocrback', text: '؟' }), el('div', { class: 'ocrfront', dir: 'rtl', text: t }));
+        card.onclick = () => card.classList.toggle('up');
+        board.append(card);
+      });
+      count.textContent = n + ' كلمة';
+    }
+    box.textContent = '';
+    box.append(el('div', { class: 'row ocrtop' },
+      el('button', { class: 'btn sm', text: '🔀 بعثر تاني · Scatter', onclick: scatter }),
+      el('button', { class: 'btn alt sm', text: '👁 اظهر الكل · Show all', onclick: () => $$('.ocrflip', board).forEach(c => c.classList.add('up')) }),
+      el('button', { class: 'btn alt sm', text: '🙈 اخفي الكل · Hide all', onclick: () => $$('.ocrflip', board).forEach(c => c.classList.remove('up')) }),
+      opts.edit ? el('button', { class: 'btn alt sm', text: '✏️ تعديل · Edit', onclick: opts.edit }) : '',
+      ...(opts.extra || []),
+      el('button', { class: 'btn alt sm', text: opts.closeLabel || '✕', onclick: opts.close }), count), board);
+    scatter();
+  }
+
+  /* Quran tab: cards from exact Quran text (no OCR). rows = AYAT rows. */
+  function quranCards(rows, opts = {}) {
+    const host = document.getElementById('quranView'); if (!host) return;
+    const old = document.getElementById('cardsView'); if (old) old.remove();
+    const main = document.getElementById('main'), keep = main ? main.scrollTop : 0;
+    const box = el('div', { id: 'cardsView', class: 'ocrbox' });
+    host.prepend(box);
+    const words = (rs) => rs.flatMap(r => r[4].split(/\s+/).filter(Boolean));
+    let cur = rows.slice();
+    const title = () => { const f = cur[0], l = cur[cur.length - 1]; const nm = META[f[0] - 1][1]; return f === l ? nm + ' · آية ' + f[1] : nm + ' · آيات ' + f[1] + '-' + l[1]; };
+    const close = () => { box.remove(); if (main) main.scrollTop = keep; };
+    function draw() {
+      const more = el('button', { class: 'btn alt sm', text: '＋ الآية اللي بعدها', onclick: () => {
+        const l = cur[cur.length - 1], nx = AYAT.find(r => r[0] === l[0] && r[1] === l[1] + 1);
+        if (!nx) return toast('دي آخر آية في السورة'); cur.push(nx); draw(); } });
+      renderCards(box, words(cur), { close, closeLabel: '⬅ رجوع · Back', extra: [more] });
+      box.prepend(el('h3', { text: '🃏 ' + title() }));
+      if (main) main.scrollTop = 0;
+    }
+    draw();
+  }
+  window.quranCards = quranCards;
+
   function cardsView(file) {
     const host = document.getElementById('docView'), sc = document.getElementById('scroller');
     if (!host || !sc) return;
@@ -180,36 +234,7 @@
     }
 
     function stepCards(orig) {
-      let hidden = true;
-      const board = el('div', { class: 'ocrboard', dir: 'rtl' });
-      const count = el('span', { class: 'small muted' });
-      function scatter() {
-        board.textContent = ''; board.className = 'ocrboard';
-        const n = orig.length, W = Math.max(280, board.parentNode ? board.parentNode.clientWidth - 20 : 360);
-        const cw = W < 520 ? 118 : 150, ch = cw * 0.8, cols = Math.max(2, Math.floor(W / (cw + 14)));
-        const rows = Math.ceil(n / cols), cellW = W / cols, cellH = ch + 34;
-        const cells = shuffle(Array.from({ length: cols * rows }, (_, k) => k)).slice(0, n);
-        board.style.height = (rows * cellH + 20) + 'px';
-        shuffle(orig).forEach((t, k) => {
-          const c = cells[k], x = (c % cols) * cellW + (cellW - cw) / 2 + (Math.random() - 0.5) * (cellW - cw) * 0.9, y = Math.floor(c / cols) * cellH + 8 + (Math.random() - 0.5) * 22;
-          const card = el('div', { class: 'ocrflip' + (hidden ? '' : ' up'), style: `width:${cw}px;height:${ch}px;left:${x}px;top:${y}px;transform:rotate(${(Math.random() * 10 - 5).toFixed(1)}deg)` },
-            el('div', { class: 'ocrback', text: '؟' }), el('div', { class: 'ocrfront', dir: 'rtl', text: t }));
-          card.onclick = () => card.classList.toggle('up');
-          board.append(card);
-        });
-        count.textContent = n + ' كلمة';
-      }
-      function render() {
-        box.textContent = '';
-        box.append(el('div', { class: 'row ocrtop' },
-          el('button', { class: 'btn sm', text: '🔀 بعثر تاني · Scatter', onclick: scatter }),
-          el('button', { class: 'btn alt sm', text: '👁 اظهر الكل · Show all', onclick: () => $$('.ocrflip', board).forEach(c => c.classList.add('up')) }),
-          el('button', { class: 'btn alt sm', text: '🙈 اخفي الكل · Hide all', onclick: () => $$('.ocrflip', board).forEach(c => c.classList.remove('up')) }),
-          el('button', { class: 'btn alt sm', text: '✏️ تعديل · Edit', onclick: () => stepEdit(orig.map(t => ({ text: t, status: 'ok', ref: '' })), true) }),
-          xbtn(), count), board);
-        scatter();
-      }
-      render();
+      renderCards(box, orig, { close, closeLabel: '✕ رجّع الصورة · Back to image', edit: () => stepEdit(orig.map(t => ({ text: t, status: 'ok', ref: '' })), true) });
     }
 
     stepRead();

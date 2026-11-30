@@ -339,6 +339,8 @@ function ayahCard(row, opts = {}) {
     el('div', { class: 'tools' },
       el('button', { class: 'playbtn', text: '▶ استماع', onclick: (e) => { e.stopPropagation(); playAyah(row[0], row[1]); } }),
       el('button', { class: 'loopbtn' + (QA.loop ? ' on' : ''), title: 'تكرار الآية عشان الطالب يعيد وراها', text: QA.loop ? '🔁 تكرار: شغال' : '🔁 تكرار', onclick: (e) => { e.stopPropagation(); QA.loop = !QA.loop; paintAudioBtns(); } }),
+      el('button', { class: 'cardsbtn', title: 'Turn this ayah into word cards', text: '🃏 تحويلها لكلمات', onclick: (e) => { e.stopPropagation(); window.quranCards && window.quranCards([row]); } }),
+      el('button', { class: 'cardsbtn', title: 'Turn the whole mushaf page of this ayah into word cards', text: '🃏 كل الصفحة', onclick: (e) => { e.stopPropagation(); window.quranCards && window.quranCards(AYAT.filter(r => r[2] === row[2])); } }),
       el('button', { text: 'Tafsir', onclick: (e) => { e.stopPropagation(); selectAyah(row[0], row[1]); switchTab('tafsir'); } }),
       el('button', { text: 'Highlight ayah', onclick: (e) => { e.stopPropagation(); S.qhl.push({ id: uid(), s: row[0], a: row[1], start: 0, end: row[4].length, color: '#ffe45e', text: row[4] }); DB.set('qhl', S.qhl); renderQuran(); } }),
       el('button', { class: S.qbm.includes(key) ? 'bm' : '', text: S.qbm.includes(key) ? '★ Bookmarked' : '☆ Bookmark', onclick: (e) => { e.stopPropagation(); toggleBm(key); } }),
