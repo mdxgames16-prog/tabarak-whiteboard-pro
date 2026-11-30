@@ -209,3 +209,25 @@ a.gdbtn{text-decoration:none}
 .toolshow{display:none;position:absolute;top:8px;inset-inline-start:8px;z-index:6;background:var(--navy);color:#fff;border:0;border-radius:8px;padding:8px 12px;font-size:14px;box-shadow:0 3px 10px #0004;cursor:pointer}
 body.tools-hidden .toolshow{display:inline-block}
 body.tools-hidden #boardView .padbar{display:none}
+
+/* image to word cards */
+.ocrbox{max-width:760px}
+.ocrthumb{max-width:100%;max-height:130px;display:block;margin:6px auto;border-radius:8px;border:1px solid var(--line)}
+.ocrbar{height:10px;background:#e4e9ee;border-radius:6px;overflow:hidden;margin:8px 0}.ocrbar i{display:block;height:100%;width:3%;background:#12304a;transition:width .2s}
+.ocrwords{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;direction:rtl;margin:8px 0;max-height:42vh;overflow:auto}
+.ocrwrap{position:relative;display:block}
+.ocrw{font-family:"AmiriQuran","Amiri",serif;font-size:24px;width:100%;box-sizing:border-box;text-align:center;border:2px solid #ccc;border-radius:8px;padding:4px 14px 4px 4px}
+.ocrw.ok{border-color:#1b8a3a;background:#f0fbf1}.ocrw.close{border-color:#d9a400;background:#fff9e0}.ocrw.unsure{border-color:#c0392b;background:#fdecea}.ocrw.edited{border-color:#1b6fb0;background:#eef6fd}
+.ocrx{position:absolute;top:-6px;left:-4px;width:20px;height:20px;border-radius:10px;border:0;background:#999;color:#fff;font-size:14px;line-height:18px;padding:0}
+#cardsView{padding:12px;overflow:auto;height:100%;box-sizing:border-box;background:#fffdf6}
+#cardsView h3{margin:0 0 8px;color:var(--navy)}
+.ocrtop{justify-content:center;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+.ocrboard{position:relative;width:100%;overflow:visible}
+.ocrflip{position:absolute;perspective:700px;cursor:pointer;transition:transform .2s,z-index 0s;user-select:none}
+.ocrflip>div{position:absolute;inset:0;border-radius:14px;display:flex;align-items:center;justify-content:center;backface-visibility:hidden;transition:transform .35s;box-sizing:border-box}
+.ocrback{background:repeating-linear-gradient(45deg,#12304a,#12304a 8px,#1b4668 8px,#1b4668 16px);color:#e8c766;font-size:44px;border:3px solid #e8c766;font-family:"Amiri",serif}
+.ocrfront{background:#fff;color:#12304a;border:3px solid #12304a;font-family:"AmiriQuran","Amiri",serif;font-size:34px;line-height:1.5;text-align:center;transform:rotateY(180deg);padding:4px}
+.ocrflip.up .ocrback{transform:rotateY(180deg)}.ocrflip.up .ocrfront{transform:rotateY(360deg)}
+.ocrflip.up{z-index:5}
+.ocrflip.up .ocrfront{box-shadow:0 6px 18px #0004}
+body:has(#cardsView) #btnOverlay{display:none!important}

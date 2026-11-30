@@ -491,6 +491,7 @@ function buildDocUI() {
     bar.append(el('span', { class: 'sep' }), el('button', { class: 'tool', text: '－', onclick: () => setZoom(d.zoom / 1.2) }), el('span', { id: 'zl', class: 'small', text: Math.round(d.zoom * 100) + '%' }),
       el('button', { class: 'tool', text: '＋', onclick: () => setZoom(d.zoom * 1.2) }), el('button', { class: 'tool', text: 'Fit width', onclick: () => setZoom(1) }));
   }
+  if (d.kind === 'image') bar.append(el('span', { class: 'sep' }), el('button', { class: 'tool', title: 'Turn the words in this image into hidden word cards', text: '🃏 حوّل لكلمات · Convert to words', onclick: () => window.imageToCards && window.imageToCards(d.rec.blob) }));
   if (d.kind === 'pdf') {
     const pi = el('input', { type: 'number', id: 'pgin', min: 1, value: d.cur }); pi.addEventListener('keydown', e => { if (e.key === 'Enter') scrollToPage(+pi.value); });
     bar.append(el('span', { class: 'sep' }), 'Page ', pi, el('span', { id: 'pgtot', class: 'small', text: ' / …' }));
