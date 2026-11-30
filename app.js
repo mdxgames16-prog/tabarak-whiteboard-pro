@@ -495,6 +495,7 @@ function buildDocUI() {
   if (d.kind === 'pdf') {
     const pi = el('input', { type: 'number', id: 'pgin', min: 1, value: d.cur }); pi.addEventListener('keydown', e => { if (e.key === 'Enter') scrollToPage(+pi.value); });
     bar.append(el('span', { class: 'sep' }), 'Page ', pi, el('span', { id: 'pgtot', class: 'small', text: ' / …' }));
+    bar.append(el('span', { class: 'sep' }), el('button', { class: 'tool', title: 'Turn the words on this PDF page into hidden word cards', text: '🃏 حوّل الصفحة لكلمات · Page to word cards', onclick: () => window.pdfPageToCards && d.pdf && window.pdfPageToCards(d) }));
     const mc = el('input', { type: 'checkbox', onchange: e => { d.mushaf.on = e.target.checked; $('#tabPageAyat').hidden = !d.mushaf.on; mo.style.display = d.mushaf.on ? 'inline' : 'none'; saveDocState(); if (d.mushaf.on) switchTab('pageayat'); else if (S.tab === 'pageayat') switchTab('translate'); } }); mc.checked = d.mushaf.on;
     const off = el('input', { type: 'number', min: 1, value: d.mushaf.offset + 1, style: 'width:56px', onchange: e => { d.mushaf.offset = Math.max(0, (+e.target.value || 1) - 1); saveDocState(); if (S.tab === 'pageayat') renderTab(); } });
     const mo = el('span', { style: 'display:' + (d.mushaf.on ? 'inline' : 'none'), class: 'small' }, ' first Quran page is PDF page ', off);

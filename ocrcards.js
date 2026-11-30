@@ -215,6 +215,18 @@
     stepRead();
   }
   window.imageToCards = cardsView;
+  window.pdfPageToCards = async (d) => {
+    try {
+      toast('بجهّز الصفحة… · Preparing the page', 5000);
+      const page = await d.pdf.getPage(d.cur), base = page.getViewport({ scale: 1 });
+      const vp = page.getViewport({ scale: Math.min(4, 2200 / base.width) });
+      const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+      await page.render({ canvasContext: x, viewport: vp }).promise;
+      const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+      cardsView(blob);
+    } catch (e) { console.error(e); toast('مقدرتش أجهّز الصفحة · Could not prepare this page', 4000); }
+  };
 
   window.__ocrTest = { matchQuran, strip, runOCR };
 })();
