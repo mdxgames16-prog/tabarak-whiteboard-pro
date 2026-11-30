@@ -141,7 +141,7 @@
       try {
         const raw = await runOCR(file, (p) => { bar.firstChild.style.width = Math.round(p * 100) + '%'; msg.textContent = 'بقرأ الكلمات… ' + Math.round(p * 100) + '%'; });
         if (!document.getElementById('cardsView')) return;
-        if (!raw.length) { msg.textContent = 'مقدرتش ألاقي كلام في الصورة. جرّب صورة أوضح (إضاءة كويسة، من غير ميلان) · No text found. Try a clearer, straight image.'; return; }
+        if (!raw.length) { msg.textContent = 'مقدرتش ألاقي كلام في الصورة. جرّب صورة أوضح (إضاءة كويسة، من غير ميلان) · No text found. Try a clearer, straight image.'; box.append(el('div', { class: 'row' }, el('button', { class: 'btn', text: 'جرّب تاني · Retry', onclick: stepRead }), xbtn())); return; }
         const m = matchQuran(raw);
         stepEdit(m.words, m.matched);
       } catch (err) {
