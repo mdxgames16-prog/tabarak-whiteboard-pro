@@ -397,7 +397,7 @@ function setView(v) {
 async function renderLib() {
   S.files = await DB.listFiles(); const box = $('#libList'); box.textContent = '';
   S.files.forEach(f => box.append(el('button', { class: 'libitem' + (S.docId === f.id ? ' on' : ''), onclick: () => openDoc(f.id) },
-    el('span', { text: f.kind === 'pdf' ? '📕' : f.kind === 'image' ? '🖼️' : '📄' }),
+    el('span', { text: f.kind === 'pdf' ? '📕' : f.kind === 'slides' ? '📽️' : f.kind === 'image' ? '🖼️' : '📄' }),
     el('div', {}, el('b', { text: f.name }), el('small', { text: (f.size / 1048576).toFixed(1) + ' MB' })),
     el('button', { class: 'del', title: 'Remove from library', onclick: async (e) => { e.stopPropagation(); if (confirm('Remove "' + f.name + '" and its highlights from this whiteboard?')) { await DB.delFile(f.id); await DB.del('ann:' + f.id); await DB.del('doc:' + f.id); evictDoc(f.id); S.openTabs = S.openTabs.filter(x => x !== f.id); saveTabs(); if (S.docId === f.id) { S.doc = null; S.docId = null; setView('board'); } else renderLib(); renderTabs(); } } }, '✕'))));
   if (!S.files.length) box.append(el('p', { class: 'small muted pad', text: 'Nothing added yet.' }));
@@ -410,8 +410,9 @@ async function addFiles(list) {
   let n = 0;
   for (const f of list) {
     const ext = (f.name.split('.').pop() || '').toLowerCase();
-    const kind = ext === 'pdf' ? 'pdf' : ['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(ext) ? 'image' : ['txt', 'md', 'html', 'htm'].includes(ext) ? 'text' : null;
-    if (!kind) { toast('Not supported: ' + f.name + ' (use PDF, image or text)', 4000); continue; }
+    if (ext === 'ppt') { toast('صيغة باوربوينت قديمة (.ppt) — افتحها في برنامج باوربوينت واعمل «حفظ باسم» pptx أو «تصدير PDF» وبعدين ضيفها هنا', 8000); continue; }
+    const kind = ext === 'pdf' ? 'pdf' : ext === 'pptx' ? 'slides' : ['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(ext) ? 'image' : ['txt', 'md', 'html', 'htm'].includes(ext) ? 'text' : null;
+    if (!kind) { toast('Not supported: ' + f.name + ' (use PDF, PowerPoint, image or text)', 4000); continue; }
     toast('Saving ' + f.name + '…', 8000);
     try { await DB.putFile({ id: uid(), name: f.name, kind, size: f.size, added: Date.now(), blob: f, ext }); n++; }
     catch (e) { toast('Could not save ' + f.name + ': ' + (e.message || e), 6000); }
@@ -450,7 +451,7 @@ function renderTabs() {
   S.openTabs.forEach(id => {
     const f = S.files.find(x => x.id === id); if (!f) return;
     strip.append(el('button', { class: 'tchip' + (S.view === 'doc' && S.docId === id ? ' on' : ''), title: f.name, onclick: () => openDoc(id) },
-      el('span', { text: f.kind === 'pdf' ? '📕' : f.kind === 'image' ? '🖼️' : '📄' }),
+      el('span', { text: f.kind === 'pdf' ? '📕' : f.kind === 'slides' ? '📽️' : f.kind === 'image' ? '🖼️' : '📄' }),
       el('span', { class: 'tname', text: f.name }),
       el('span', { class: 'tx', title: 'Close tab · اقفل التبويب', onclick: (e) => { e.stopPropagation(); closeDocTab(id); } }, '✕')));
   });
@@ -487,13 +488,17 @@ function buildDocUI() {
   const d = S.doc, v = $('#docView'); v.textContent = '';
   const bar = el('div', { id: 'dbar' });
   const tools = [['select', '🖱 Select'], ['area', '▭ Area'], ['pen', '✏️ Pen'], ['erase', '🧽 Eraser']];
-  tools.forEach(([k, label]) => { if (d.kind !== 'pdf' && d.kind !== 'image' && k !== 'select') return; if (d.kind === 'image' && false) return;
+  tools.forEach(([k, label]) => { if (d.kind !== 'pdf' && d.kind !== 'image' && d.kind !== 'slides' && k !== 'select') return; if (d.kind === 'image' && false) return;
     bar.append(el('button', { class: 'tool' + (d.tool === k ? ' on' : ''), 'data-tool': k, text: label, onclick: () => setTool(k) })); });
   bar.append(el('span', { class: 'sep' }));
   ['#ffe45e', '#8de08d', '#ffa6c9', '#8fd3ff'].forEach(c => bar.append(el('button', { class: 'sw' + (d.color === c ? ' on' : ''), style: 'background:' + c, title: 'Colour for highlight / pen', onclick: () => { d.color = c; $$('#dbar .sw').forEach(x => x.classList.toggle('on', x.style.background === c || x.style.backgroundColor === hexToRgb(c))); } })));
-  if (d.kind === 'pdf' || d.kind === 'image') {
+  if (d.kind === 'pdf' || d.kind === 'image' || d.kind === 'slides') {
     bar.append(el('span', { class: 'sep' }), el('button', { class: 'tool', text: '－', onclick: () => setZoom(d.zoom / 1.2) }), el('span', { id: 'zl', class: 'small', text: Math.round(d.zoom * 100) + '%' }),
       el('button', { class: 'tool', text: '＋', onclick: () => setZoom(d.zoom * 1.2) }), el('button', { class: 'tool', text: 'Fit width', onclick: () => setZoom(1) }));
+  }
+  if (d.kind === 'slides') {
+    const pi2 = el('input', { type: 'number', id: 'pgin', min: 1, value: d.cur }); pi2.addEventListener('keydown', e => { if (e.key === 'Enter') scrollToPage(+pi2.value); });
+    bar.append(el('span', { class: 'sep' }), 'Slide ', pi2, el('span', { id: 'pgtot', class: 'small', text: ' / …' }));
   }
   if (d.kind === 'image') bar.append(el('span', { class: 'sep' }), el('button', { class: 'tool', title: 'Turn the words in this image into hidden word cards', text: '🃏 حوّل لكلمات · Convert to words', onclick: () => window.imageToCards && window.imageToCards(d.rec.blob) }));
   if (d.kind === 'pdf') {
@@ -531,6 +536,20 @@ async function loadDoc() {
     }
     d.numPages = 1; makePages(); return;
   }
+  if (d.kind === 'slides') {
+    if (!d.pptx) {
+      sc.append(el('div', { class: 'note', text: 'بيفتح العرض… · Opening slides' }));
+      try { d.pptx = await PPTX.open(d.rec.blob); } catch (e) { if (stale()) return; sc.textContent = ''; sc.append(el('div', { class: 'srcbox', style: 'color:#a22' }, 'مقدرتش أفتح ملف الباوربوينت ده: ' + (e.message || e))); return; }
+      if (stale()) return;
+      d.numPages = d.pptx.numPages; d.ratio = d.pptx.ratio;
+    }
+    $('#pgtot') && ($('#pgtot').textContent = ' / ' + d.numPages); $('#pgin') && ($('#pgin').max = d.numPages);
+    sc.textContent = ''; makePages();
+    d.cur = Math.min(Math.max(1, d.cur), d.numPages); setTimeout(() => { if (!stale()) scrollToPage(d.cur, true); }, 30);
+    sc.addEventListener('scroll', onDocScroll);
+    sc.addEventListener('wheel', (e) => { if (e.ctrlKey) { e.preventDefault(); setZoom(S.doc.zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1)); } }, { passive: false });
+    return;
+  }
   if (!d.pdf) {
     sc.append(el('div', { class: 'note', text: 'Opening…' }));
     try {
@@ -566,6 +585,13 @@ async function renderPage(n) {
     const layers = [];
     if (d.kind === 'image') {
       const w = parseFloat(pg.style.width); pg.append(el('img', { class: 'pimg', src: d.imgUrl })); pg.style.height = (w * d.ratio) + 'px';
+    } else if (d.kind === 'slides') {
+      const cssW = parseFloat(pg.style.width); pg.style.height = (cssW * d.ratio) + 'px';
+      const dpr2 = Math.min(window.devicePixelRatio || 1, 2);
+      const cv2 = el('canvas', { class: 'pdf' }); cv2.width = Math.round(cssW * dpr2); cv2.height = Math.round(cssW * d.ratio * dpr2);
+      pg.prepend(cv2);
+      if (tok !== P.token) return;
+      await d.pptx.render(n, cv2);
     } else {
       const page = await d.pdf.getPage(n); const base = page.getViewport({ scale: 1 }); const cssW = parseFloat(pg.style.width);
       const scale = cssW / base.width; const vp = page.getViewport({ scale }); pg.style.height = vp.height + 'px'; pg.style.setProperty('--scale-factor', scale);
