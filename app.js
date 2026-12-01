@@ -587,11 +587,10 @@ async function renderPage(n) {
       const w = parseFloat(pg.style.width); pg.append(el('img', { class: 'pimg', src: d.imgUrl })); pg.style.height = (w * d.ratio) + 'px';
     } else if (d.kind === 'slides') {
       const cssW = parseFloat(pg.style.width); pg.style.height = (cssW * d.ratio) + 'px';
-      const dpr2 = Math.min(window.devicePixelRatio || 1, 2);
-      const cv2 = el('canvas', { class: 'pdf' }); cv2.width = Math.round(cssW * dpr2); cv2.height = Math.round(cssW * d.ratio * dpr2);
-      pg.prepend(cv2);
+      const stage = el('div', { class: 'pptxStage' });
+      pg.prepend(stage);
       if (tok !== P.token) return;
-      await d.pptx.render(n, cv2);
+      await d.pptx.render(n, stage);
     } else {
       const page = await d.pdf.getPage(n); const base = page.getViewport({ scale: 1 }); const cssW = parseFloat(pg.style.width);
       const scale = cssW / base.width; const vp = page.getViewport({ scale }); pg.style.height = vp.height + 'px'; pg.style.setProperty('--scale-factor', scale);
@@ -613,12 +612,12 @@ async function renderPage(n) {
 }
 function unrenderPage(n) {
   const d = S.doc; if (!d || !d.pages[n]) return; const P = d.pages[n]; if (!P.rendered) return;
-  P.token++; P.rendered = false; $$('canvas,.textLayer,.hlLayer,.areaCap,img', P.el).forEach(x => x.remove());
+  P.token++; P.rendered = false; $$('canvas,.textLayer,.hlLayer,.areaCap,img,.pptxStage', P.el).forEach(x => x.remove());
 }
 function setZoom(z) {
   const d = S.doc, sc = $('#scroller'); z = Math.min(4, Math.max(0.4, z)); const ratio = sc.scrollTop / Math.max(1, sc.scrollHeight);
   d.zoom = z; $('#zl') && ($('#zl').textContent = Math.round(z * 100) + '%'); const { w, h } = pageCss();
-  d.pages.forEach((P, n) => { if (!P) return; P.token++; P.rendered = false; P.busy = false; $$('canvas,.textLayer,.hlLayer,.areaCap,img', P.el).forEach(x => x.remove()); P.el.style.width = w + 'px'; P.el.style.height = h + 'px'; io.unobserve(P.el); io.observe(P.el); });
+  d.pages.forEach((P, n) => { if (!P) return; P.token++; P.rendered = false; P.busy = false; $$('canvas,.textLayer,.hlLayer,.areaCap,img,.pptxStage', P.el).forEach(x => x.remove()); P.el.style.width = w + 'px'; P.el.style.height = h + 'px'; io.unobserve(P.el); io.observe(P.el); });
   sc.scrollTop = ratio * sc.scrollHeight; saveDocState();
 }
 function scrollToPage(n, quiet) {

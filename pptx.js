@@ -308,23 +308,29 @@ const PPTX = (() => {
 
   function treeHtml(node, ctx, t) {
     let out = '';
+    if (!node) return out;
     for (const c of node.children) {
-      if (c.localName === 'sp') out += spHtml(c, ctx, t);
-      else if (c.localName === 'grpSp') out += grpHtml(c, ctx, t);
-      else if (c.localName === 'graphicFrame') out += graphicFrameHtml(c, ctx, t);
-      else if (c.localName === 'pic') out += picHtml(c, ctx, t);
+      try {
+        if (c.localName === 'sp') out += spHtml(c, ctx, t);
+        else if (c.localName === 'grpSp') out += grpHtml(c, ctx, t);
+        else if (c.localName === 'graphicFrame') out += graphicFrameHtml(c, ctx, t);
+        else if (c.localName === 'pic') out += picHtml(c, ctx, t);
+      } catch (e) { ctx.skipped = (ctx.skipped || 0) + 1; }
     }
     return out;
   }
 
   async function slideHtml(slideDoc, ctx) {
+    if (!slideDoc || !slideDoc.documentElement || slideDoc.documentElement.localName === 'parsererror') throw new Error('bad slide xml');
     /* prefetch every picture on this slide so rendering stays in z-order */
     ctx.media = {};
-    for (const b of desc(slideDoc, 'blip')) {
-      const rid = b.getAttribute('r:embed') || b.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'embed');
-      const rel = rid && ctx.rels[rid];
-      if (rel && !ctx.media[rid]) ctx.media[rid] = await mediaUrl(ctx.zip, resolvePath(ctx.dir, rel.target));
-    }
+    try {
+      for (const b of desc(slideDoc, 'blip')) {
+        const rid = b.getAttribute('r:embed') || b.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'embed');
+        const rel = rid && ctx.rels[rid];
+        if (rel && !ctx.media[rid]) ctx.media[rid] = await mediaUrl(ctx.zip, resolvePath(ctx.dir, rel.target));
+      }
+    } catch (e) { /* a broken picture never blocks the slide */ }
     const cSld = kid(slideDoc.documentElement, 'cSld');
     return treeHtml(kid(cSld, 'spTree'), ctx, IDT);
   }
@@ -358,8 +364,9 @@ const PPTX = (() => {
     if (!presFile) throw new Error('الملف ده مش عرض بوربوينت');
     const pres = parseXml(await presFile.async('text'));
     const sldSz = desc(pres, 'sldSz')[0];
-    const W = Math.round(+(sldSz ? sldSz.getAttribute('cx') : 12192000) / EMU);
-    const H = Math.round(+(sldSz ? sldSz.getAttribute('cy') : 6858000) / EMU);
+    let W = Math.round(+(sldSz && sldSz.getAttribute('cx')) / EMU) || 1280;
+    let H = Math.round(+(sldSz && sldSz.getAttribute('cy')) / EMU) || 720;
+    if (W < 50 || W > 4000) W = 1280; if (H < 50 || H > 4000) H = 720;
     const presRels = await readRels(zip, 'ppt/presentation.xml');
     const slidePaths = desc(pres, 'sldId').map(s => {
       const rid = s.getAttribute('r:id') || s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
@@ -402,25 +409,33 @@ const PPTX = (() => {
     }
     if (!slides.length) throw new Error('مفيش شرائح في الملف ده');
 
-    async function render(n, canvas) {
-      const s = slides[n - 1]; if (!s) return;
-      const ctx = { zip, theme: s.theme, rels: s.rels, dir: s.dir, layoutRels: s.layoutRels, layoutDir: s.layoutDir, masterRels: s.masterRels, masterDir: s.masterDir, layoutPh: s.layoutPh, masterPh: s.masterPh, styles: s.styles, defSz: 18 };
-      if (s.bg == null) s.bg = await bgCss(s.doc, s.layoutDoc, s.masterDoc, ctx);
-      if (s.htmlCache == null) s.htmlCache = await slideHtml(s.doc, ctx);
-      const k = canvas.width / W;
-      const svg =
-        '<svg xmlns="http://www.w3.org/2000/svg" width="' + canvas.width + '" height="' + canvas.height + '">' +
-        '<foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" style="margin:0;width:' + W + 'px;height:' + H + 'px;transform:scale(' + k + ');transform-origin:0 0;position:relative;overflow:hidden;background:' + s.bg + ';font-family:' + FONT + ';color:#1a1a1a;">' +
-        s.htmlCache + '</div></foreignObject></svg>';
-      const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
-      try {
-        const img = new Image();
-        await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error('render')); img.src = url; });
-        await new Promise(r => setTimeout(r, 80)); /* let nested data-url images paint */
-        const c2 = canvas.getContext('2d');
-        c2.clearRect(0, 0, canvas.width, canvas.height);
-        c2.drawImage(img, 0, 0);
-      } finally { setTimeout(() => URL.revokeObjectURL(url), 4000); }
+    function noteDiv(txt) {
+      const m = document.createElement('div');
+      m.textContent = txt;
+      m.style.cssText = 'position:absolute;left:8px;bottom:8px;z-index:3;background:rgba(255,246,205,.95);color:#7a5b00;font-size:14px;padding:4px 10px;border-radius:8px;pointer-events:none;max-width:90%;';
+      return m;
+    }
+
+    /* Renders the slide as ordinary HTML (no SVG serialization), so one odd
+       element can never blank the whole slide. */
+    async function render(n, box) {
+      const s = slides[n - 1]; if (!s || !box) return;
+      const ctx = { zip, theme: s.theme, rels: s.rels, dir: s.dir, layoutRels: s.layoutRels, layoutDir: s.layoutDir, masterRels: s.masterRels, masterDir: s.masterDir, layoutPh: s.layoutPh, masterPh: s.masterPh, styles: s.styles, defSz: 18, skipped: 0 };
+      if (s.bg == null) { try { s.bg = await bgCss(s.doc, s.layoutDoc, s.masterDoc, ctx); } catch (e) { s.bg = '#ffffff'; } }
+      if (s.htmlCache == null) {
+        try { s.htmlCache = await slideHtml(s.doc, ctx); s.skipped = ctx.skipped || 0; }
+        catch (e) { s.htmlCache = ''; s.failed = true; }
+      }
+      const scale = (box.clientWidth || W) / W;
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'position:absolute;left:0;top:0;width:' + W + 'px;height:' + H + 'px;transform:scale(' + scale + ');transform-origin:0 0;overflow:hidden;background:' + s.bg + ';font-family:' + FONT + ';color:#1a1a1a;';
+      const inner = document.createElement('div');
+      inner.style.cssText = 'position:relative;width:100%;height:100%;';
+      inner.innerHTML = s.htmlCache;
+      wrap.appendChild(inner);
+      if (s.failed) wrap.appendChild(noteDiv('مقدرناش نعرض الشريحة دي — لو محتاجها بالظبط، صدّر الملف PDF وضيفه من هنا'));
+      else if (s.skipped) wrap.appendChild(noteDiv('في ' + s.skipped + ' عنصر في الشريحة دي معروضش'));
+      box.appendChild(wrap);
     }
     return { numPages: slides.length, ratio: H / W, W, H, render };
   }
