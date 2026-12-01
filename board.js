@@ -156,7 +156,7 @@ function renderObjects() {
   pg().objects.forEach(o => {
     const card = el('div', { class: 'bobj', 'data-oid': o.id, style: `left:${o.x}px;top:${o.y}px;width:${o.w}px` });
     const bar = el('div', { class: 'bobjbar' },
-      el('span', { class: 'bobjtitle', text: o.kind === 'image' ? 'صورة Image' : o.kind === 'ayah' ? '📖 آية' : '▶ YouTube' }),
+      el('span', { class: 'bobjtitle', text: o.kind === 'image' ? 'صورة Image' : o.kind === 'ayah' ? '📖 آية' : o.kind === 'text' ? 'نص Text' : '▶ YouTube' }),
       el('button', { class: 'bobjx', title: 'Remove from board', onclick: () => delObject(o) }, '✕'));
     const body = el('div', { class: 'bobjbody' });
     if (o.kind === 'image') {
@@ -164,6 +164,10 @@ function renderObjects() {
       im.style.height = 'auto';
     } else if (o.kind === 'ayah') {
       body.append(renderAyahCard(o));
+    } else if (o.kind === 'text') {
+      const td = el('div', { class: 'bobjtext', dir: 'auto', text: o.text });
+      td.style.color = o.c || '#12304a'; td.style.fontSize = (o.size || 28) + 'px';
+      body.append(td);
     } else if (o.kind === 'youtube') {
       const h = Math.round(o.w * 9 / 16);
       body.append(el('iframe', { src: 'https://www.youtube-nocookie.com/embed/' + o.vid, width: '100%', height: h + 'px', frameborder: '0', allow: 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture', allowfullscreen: '' }));
@@ -178,18 +182,19 @@ function renderObjects() {
       const mv = (ev) => { const p = toWorld(ev); o.x = ox + p[0] - start[0]; o.y = oy + p[1] - start[1]; card.style.left = o.x + 'px'; card.style.top = o.y + 'px'; };
       const up = () => {
         bar.removeEventListener('pointermove', mv); bar.removeEventListener('pointerup', up); bar.removeEventListener('pointercancel', up);
-        if (o.x !== ox || o.y !== oy) { pushHist({ k: 'obj-geo', id: o.id, before: { x: ox, y: oy, w: o.w }, after: { x: o.x, y: o.y, w: o.w } }); bdSave(); }
+        if (o.x !== ox || o.y !== oy) { pushHist({ k: 'obj-geo', id: o.id, before: { x: ox, y: oy, w: o.w, size: o.size || undefined }, after: { x: o.x, y: o.y, w: o.w, size: o.size || undefined } }); bdSave(); }
       };
       bar.addEventListener('pointermove', mv); bar.addEventListener('pointerup', up); bar.addEventListener('pointercancel', up);
     });
     // resize
     rz.addEventListener('pointerdown', (e) => {
       e.preventDefault(); e.stopPropagation(); try { rz.setPointerCapture(e.pointerId); } catch (err) { }
-      const start = toWorld(e), ow = o.w;
-      const mv = (ev) => { const p = toWorld(ev); o.w = Math.max(140, ow + p[0] - start[0]); card.style.width = o.w + 'px'; const fr = card.querySelector('iframe'); if (fr) fr.style.height = Math.round(o.w * 9 / 16) + 'px'; };
+      const start = toWorld(e), ow = o.w, osize = o.size || 0;
+      const mv = (ev) => { const p = toWorld(ev); o.w = Math.max(140, ow + p[0] - start[0]); card.style.width = o.w + 'px'; const fr = card.querySelector('iframe'); if (fr) fr.style.height = Math.round(o.w * 9 / 16) + 'px';
+        if (o.kind === 'text' && osize) { o.size = Math.max(10, Math.round(osize * o.w / ow)); const td = card.querySelector('.bobjtext'); if (td) td.style.fontSize = o.size + 'px'; } };
       const up = () => {
         rz.removeEventListener('pointermove', mv); rz.removeEventListener('pointerup', up); rz.removeEventListener('pointercancel', up);
-        if (o.w !== ow) { pushHist({ k: 'obj-geo', id: o.id, before: { x: o.x, y: o.y, w: ow }, after: { x: o.x, y: o.y, w: o.w } }); bdSave(); }
+        if (o.w !== ow) { pushHist({ k: 'obj-geo', id: o.id, before: { x: o.x, y: o.y, w: ow, size: osize || undefined }, after: { x: o.x, y: o.y, w: o.w, size: o.size || undefined } }); bdSave(); }
       };
       rz.addEventListener('pointermove', mv); rz.addEventListener('pointerup', up); rz.addEventListener('pointercancel', up);
     });
@@ -213,7 +218,7 @@ function delObject(o) {
 
 /* ---------------- history ---------------- */
 function pushHist(h) { h.page = h.page === undefined ? BD.i : h.page; BD.hist.push(h); if (BD.hist.length > 200) BD.hist.shift(); BD.redo = []; }
-function applyGeo(id, g) { const o = pg().objects.find(x => x.id === id); if (o) { o.x = g.x; o.y = g.y; o.w = g.w; } }
+function applyGeo(id, g) { const o = pg().objects.find(x => x.id === id); if (o) { o.x = g.x; o.y = g.y; o.w = g.w; if (g.size) o.size = g.size; } }
 function undo() {
   const h = BD.hist.pop(); if (!h) return;
   if (h.page !== BD.i) gotoPage(h.page);
@@ -342,7 +347,13 @@ function startTextInput(wx, wy) {
   let done = false;
   const commit = () => {
     if (done) return; done = true; const t = ta.value.trim(); ta.remove();
-    if (t) { const item = { t: 'text', c: BD.color, x: wx, y: wy, size: 28, text: t }; pg().strokes.push(item); pushHist({ k: 'add', item }); renderInk(); bdSave(); }
+    if (t) {
+      const cv = document.createElement('canvas').getContext('2d');
+      cv.font = '28px "Segoe UI","Amiri",Tahoma,sans-serif';
+      let mw = 0; t.split('\n').forEach(ln => { mw = Math.max(mw, cv.measureText(ln).width); });
+      const w = Math.min(560, Math.max(160, Math.round(mw + 36)));
+      addObject({ kind: 'text', text: t, c: BD.color, x: wx, y: wy, w, size: 28 });
+    }
   };
   ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); commit(); } if (e.key === 'Escape') { done = true; ta.remove(); } });
   ta.addEventListener('blur', commit);
@@ -455,6 +466,18 @@ async function exportPNG() {
       arLines.forEach(ln => { ctx.fillText(ln, o.x + o.w - pad, y); y += 44; });
       if (o.en) { y += 6; ctx.direction = 'ltr'; ctx.textAlign = 'left'; ctx.fillStyle = '#445'; ctx.font = '14px "Segoe UI",sans-serif'; enLines.forEach(ln => { ctx.fillText(ln, o.x + pad, y); y += 20; }); }
       ctx.fillStyle = '#8a7639'; ctx.font = '11px "Segoe UI",sans-serif'; ctx.fillText(META[o.s - 1][2] + ' ' + o.s + ':' + o.a, o.x + pad, o.y + hh - pad + 2);
+      ctx.restore();
+    } else if (o.kind === 'text') {
+      ctx.save(); ctx.fillStyle = o.c || '#12304a';
+      ctx.font = (o.size || 28) + 'px "Segoe UI","Amiri",Tahoma,sans-serif';
+      ctx.textBaseline = 'top';
+      const rtl = /[\u0600-\u06FF]/.test(o.text);
+      ctx.direction = rtl ? 'rtl' : 'ltr'; ctx.textAlign = rtl ? 'right' : 'left';
+      let ty = o.y + 8; const lh = (o.size || 28) * 1.4;
+      for (const raw of String(o.text).split('\n')) {
+        const lines = wrapLines(ctx, raw || ' ', o.w - 20);
+        lines.forEach(ln => { ctx.fillText(ln, rtl ? o.x + o.w - 10 : o.x + 10, ty); ty += lh; });
+      }
       ctx.restore();
     } else if (o.kind === 'youtube') {
       ctx.save(); ctx.fillStyle = '#111'; ctx.fillRect(o.x, o.y, o.w, o.w * 9 / 16);
