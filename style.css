@@ -243,3 +243,12 @@ body:has(#cardsView) #btnOverlay{display:none!important}
 .vrectime{color:#c62828;font-weight:700;font-variant-numeric:tabular-nums}
 .ayah .tools .vrecbtn{background:#fdeaea;border-color:#e0a0a0}
 .ayah .tools .vrecbtn.rec{background:#c62828;color:#fff;border-color:#c62828}
+
+.shelfsec{margin:12px 4px 2px;font-weight:700;font-size:13px;color:#0f4c81}
+.shelfgroup{margin:2px 0}
+.shelfgroup summary{cursor:pointer;padding:6px 8px;font-weight:600;font-size:13px;list-style:none;border-radius:8px;user-select:none}
+.shelfgroup summary::-webkit-details-marker{display:none}
+.shelfgroup summary:hover{background:#eef4fa}
+.shelfgroup[open] summary{background:#eef4fa}
+.shelfitem{font-size:12px;padding:6px 8px;margin:1px 0 1px 16px;width:calc(100% - 16px)}
+.shelfempty{font-size:12px;color:#999;padding:2px 8px 8px}
