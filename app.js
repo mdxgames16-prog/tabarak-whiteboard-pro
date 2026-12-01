@@ -339,6 +339,7 @@ function ayahCard(row, opts = {}) {
     el('div', { class: 'tools' },
       el('button', { class: 'playbtn', text: '▶ استماع', onclick: (e) => { e.stopPropagation(); playAyah(row[0], row[1]); } }),
       el('button', { class: 'loopbtn' + (QA.loop ? ' on' : ''), title: 'تكرار الآية عشان الطالب يعيد وراها', text: QA.loop ? '🔁 تكرار: شغال' : '🔁 تكرار', onclick: (e) => { e.stopPropagation(); QA.loop = !QA.loop; paintAudioBtns(); } }),
+      window.voiceRecBtn ? voiceRecBtn('ayah:' + key) : '',
       el('button', { class: 'cardsbtn', title: 'Turn this ayah into word cards', text: '🃏 تحويلها لكلمات', onclick: (e) => { e.stopPropagation(); window.quranCards && window.quranCards([row]); } }),
       el('button', { class: 'cardsbtn', title: 'Turn the whole mushaf page of this ayah into word cards', text: '🃏 كل الصفحة', onclick: (e) => { e.stopPropagation(); window.quranCards && window.quranCards(AYAT.filter(r => r[2] === row[2])); } }),
       el('button', { text: 'Tafsir', onclick: (e) => { e.stopPropagation(); selectAyah(row[0], row[1]); switchTab('tafsir'); } }),
@@ -349,6 +350,7 @@ function ayahCard(row, opts = {}) {
 }
 function openQuran() { setView('quran'); renderQuran(); }
 function renderQuran() {
+  if (window.VREC) VREC.stopActive();
   const v = $('#quranView'); const keepScroll = $('#main').scrollTop; v.textContent = '';
   const surahSel = el('select', { onchange: e => { S.quran.surah = +e.target.value; S.quran.query = ''; renderQuran(); $('#main').scrollTop = 0; } },
     META.map(m => el('option', { value: m[0], text: `${m[0]}. ${m[1]} · ${m[2]}` }))); surahSel.value = S.quran.surah;

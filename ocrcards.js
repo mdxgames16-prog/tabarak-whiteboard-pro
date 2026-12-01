@@ -125,6 +125,7 @@
 
   /* Scattered, face-down word cards. opts: close(), closeLabel, edit() optional, extra[] buttons optional */
   function renderCards(box, orig, opts) {
+    if (window.VREC) VREC.stopActive();
     const board = el('div', { class: 'ocrboard', dir: 'rtl' });
     const count = el('span', { class: 'small muted' });
     function scatter() {
@@ -169,7 +170,7 @@
       const more = el('button', { class: 'btn alt sm', text: '＋ الآية اللي بعدها', onclick: () => {
         const l = cur[cur.length - 1], nx = AYAT.find(r => r[0] === l[0] && r[1] === l[1] + 1);
         if (!nx) return toast('دي آخر آية في السورة'); cur.push(nx); draw(); } });
-      renderCards(box, words(cur), { close, closeLabel: '⬅ رجوع · Back', extra: [more] });
+      renderCards(box, words(cur), { close, closeLabel: '⬅ رجوع · Back', extra: [more, window.voiceRecBtn ? voiceRecBtn('cards:quran') : ''] });
       box.prepend(el('h3', { text: '🃏 ' + title() }));
       if (main) main.scrollTop = 0;
     }
@@ -234,7 +235,7 @@
     }
 
     function stepCards(orig) {
-      renderCards(box, orig, { close, closeLabel: '✕ رجّع الصورة · Back to image', edit: () => stepEdit(orig.map(t => ({ text: t, status: 'ok', ref: '' })), true) });
+      renderCards(box, orig, { close, closeLabel: '✕ رجّع الصورة · Back to image', edit: () => stepEdit(orig.map(t => ({ text: t, status: 'ok', ref: '' })), true), extra: [window.voiceRecBtn ? voiceRecBtn('cards:img') : ''] });
     }
 
     stepRead();

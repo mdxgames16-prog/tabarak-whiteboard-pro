@@ -234,3 +234,11 @@ body:has(#cardsView) #btnOverlay{display:none!important}
 #quranView:has(#cardsView)>:not(#cardsView){display:none}
 #quranView #cardsView{min-height:60vh}
 .ayah .tools{flex-wrap:wrap}.ayah .tools .cardsbtn{background:#fff3d6;border-color:#d9a400;font-weight:700}
+
+/* ---- student voice recorder ---- */
+.vrec{display:inline-flex;gap:6px;align-items:center}
+.vrecbtn{background:#fdeaea;border:1px solid #e0a0a0;border-radius:5px;padding:3px 10px;font:inherit;cursor:pointer;color:var(--navy)}
+.vrecbtn.rec{background:#c62828;color:#fff;border-color:#c62828}
+.vrectime{color:#c62828;font-weight:700;font-variant-numeric:tabular-nums}
+.ayah .tools .vrecbtn{background:#fdeaea;border-color:#e0a0a0}
+.ayah .tools .vrecbtn.rec{background:#c62828;color:#fff;border-color:#c62828}
