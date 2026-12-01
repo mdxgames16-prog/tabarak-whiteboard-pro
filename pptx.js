@@ -5,7 +5,7 @@
    as labelled placeholders; fonts are substituted with system fonts. */
 const PPTX = (() => {
   const EMU = 9525; /* EMU per px at 96 dpi */
-  const FONT = 'Tahoma, "Segoe UI", Arial, sans-serif';
+  const FONT = "Tahoma, 'Segoe UI', Arial, sans-serif";
 
   const parseXml = (s) => new DOMParser().parseFromString(s, 'application/xml');
   const kids = (n, l) => n ? [...n.children].filter(c => c.localName === l) : [];
@@ -149,14 +149,14 @@ const PPTX = (() => {
     for (const c of p.children) {
       if (c.localName === 'r' || c.localName === 'fld') {
         const t = kid(c, 't'); if (t) runs += spanHtml(t.textContent, kid(c, 'rPr'), ctx, lvlStyle);
-      } else if (c.localName === 'br') runs += '<br>';
+      } else if (c.localName === 'br') runs += '<br/>';
     }
-    if (!runs) runs = '&nbsp;';
+    if (!runs) runs = '&#160;';
     let style = 'margin:0 0 4px;text-align:' + align + ';line-height:1.25;';
     if (lvl) style += 'padding-inline-start:' + lvl * 22 + 'px;';
     const spcBef = pPr && kid(pPr, 'spcBef'), spcPts = spcBef && kid(spcBef, 'spcPts');
     if (spcPts) style += 'margin-top:' + (+spcPts.getAttribute('val') / 100 * 96 / 72).toFixed(1) + 'px;';
-    return '<div dir="' + (rtl ? 'rtl' : 'auto') + '" style="' + style + '">' + (bullet ? esc(bullet) : '') + runs + '</div>';
+    return '<div dir="' + (rtl ? 'rtl' : 'ltr') + '" style="' + style + '">' + (bullet ? esc(bullet) : '') + runs + '</div>';
   }
   function txBodyHtml(txBody, ctx, styleSet) {
     return desc(txBody, 'p').filter(p => p.parentNode === txBody).map(p => paraHtml(p, ctx, styleSet)).join('');
@@ -244,10 +244,10 @@ const PPTX = (() => {
     if (sr) {
       const l = (+sr.getAttribute('l') || 0) / 100000, tp = (+sr.getAttribute('t') || 0) / 100000, r = (+sr.getAttribute('r') || 0) / 100000, b = (+sr.getAttribute('b') || 0) / 100000;
       const w = 100 / Math.max(0.01, 1 - l - r), h = 100 / Math.max(0.01, 1 - tp - b);
-      return '<div style="' + css + '"><img src="' + url + '" style="position:absolute;width:' + w.toFixed(2) + '%;height:' + h.toFixed(2) + '%;left:' + (-l * w).toFixed(2) + '%;top:' + (-tp * h).toFixed(2) + '%;max-width:none;max-height:none;"></div>';
+      return '<div style="' + css + '"><img src="' + url + '" style="position:absolute;width:' + w.toFixed(2) + '%;height:' + h.toFixed(2) + '%;left:' + (-l * w).toFixed(2) + '%;top:' + (-tp * h).toFixed(2) + '%;max-width:none;max-height:none;" /></div>';
     }
     const stretch = kid(kid(blipFill, 'stretch'), 'fillRect');
-    return '<div style="' + css + '"><img src="' + url + '" style="width:100%;height:100%;object-fit:' + (stretch ? 'fill' : 'cover') + ';">' + '</div>';
+    return '<div style="' + css + '"><img src="' + url + '" style="width:100%;height:100%;object-fit:' + (stretch ? 'fill' : 'cover') + ';" />' + '</div>';
   }
 
   function tableHtml(gf, ctx, t) {
