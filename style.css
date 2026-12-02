@@ -227,8 +227,10 @@ body.tools-hidden #boardView .padbar{display:none}
 .ocrflip{position:absolute;perspective:700px;cursor:pointer;transition:transform .2s,z-index 0s;user-select:none}
 .ocrflip>div{position:absolute;inset:0;border-radius:14px;display:flex;align-items:center;justify-content:center;backface-visibility:hidden;transition:transform .35s;box-sizing:border-box}
 .ocrback{background:repeating-linear-gradient(45deg,#12304a,#12304a 8px,#1b4668 8px,#1b4668 16px);color:#e8c766;font-size:44px;border:3px solid #e8c766;font-family:"Amiri",serif}
-.ocrfront{background:#fff;color:#12304a;border:3px solid #12304a;font-family:"AmiriQuran","Amiri",serif;font-size:34px;line-height:1.5;text-align:center;transform:rotateY(180deg);padding:4px}
+.ocrfront{background:#fff;color:#12304a;border:3px solid #12304a;font-family:"Traditional Arabic","Noto Naskh Arabic","Simplified Arabic","Amiri",serif;font-size:34px;line-height:1.5;text-align:center;transform:rotateY(180deg);padding:4px}
 .ocrflip.up .ocrback{transform:rotateY(180deg)}.ocrflip.up .ocrfront{transform:rotateY(360deg)}
+.ocrlet{position:absolute;bottom:3px;left:3px;z-index:6;font-size:13px;line-height:1;padding:3px 6px;border-radius:8px;border:1.5px solid #12304a55;background:#fff9;color:#12304a;font-family:"Amiri",serif;cursor:pointer}
+.ocrflip:not(.up) .ocrlet{display:none}
 .ocrflip.up{z-index:5}
 .ocrflip.up .ocrfront{box-shadow:0 6px 18px #0004}
 body:has(#cardsView) #btnOverlay{display:none!important}

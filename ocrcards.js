@@ -123,6 +123,15 @@
   /* ----- UI ----- */
   const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
+  /* Stretch a word with tatweel (kashida) between letters that join, so letters stay connected with visible gaps */
+  const NJF = '\u0627\u0623\u0625\u0622\u0671\u062F\u0630\u0631\u0632\u0648\u0624\u0629\u0649\u0621';
+  const MARKS = '\u0640\u064B-\u0652\u0670\u06D6-\u06ED';
+  const clust = (w) => w.match(new RegExp('[^' + MARKS + '][' + MARKS + ']*', 'g')) || [w];
+  const kashida = (w) => { const a = clust(w.replace(/\u0652/g, '\u06E1')); let o = ''; for (let i = 0; i < a.length; i++) { o += a[i]; const b1 = a[i][0], b2 = i < a.length - 1 ? a[i + 1][0] : ''; if (b2 && !NJF.includes(b1) && b2 !== '\u0621') o += '\u0640'; } return o; };
+
+  /* Shrink a card front's font until its text fits inside the card */
+  function fitFront(front, base) { let s = base; front.style.fontSize = s + 'px'; while (s > 16 && (front.scrollWidth > front.clientWidth + 2 || front.scrollHeight > front.clientHeight + 2)) { s -= 2; front.style.fontSize = s + 'px'; } }
+
   /* Scattered, face-down word cards. opts: close(), closeLabel, edit() optional, extra[] buttons optional */
   function renderCards(box, orig, opts) {
     if (window.VREC) VREC.stopActive();
@@ -137,10 +146,17 @@
       board.style.height = (rows * cellH + 20) + 'px';
       shuffle(orig).forEach((t, k) => {
         const c = cells[k], x = (c % cols) * cellW + (cellW - cw) / 2 + (Math.random() - 0.5) * (cellW - cw) * 0.9, y = Math.floor(c / cols) * cellH + 8 + (Math.random() - 0.5) * 22;
+        const n = Math.max(1, clust(t).length);
+        const fw = Math.max(24, Math.min(44, Math.floor((cw - 16) / (n * 0.55))));
+        const fl = Math.max(26, Math.min(46, Math.floor((cw - 20) / (n * 0.72))));
+        const stretched = kashida(t);
+        const front = el('div', { class: 'ocrfront', dir: 'rtl', text: stretched, style: `font-size:${fw}px` });
+        const letbtn = el('button', { class: 'ocrlet', title: 'فصّل الحروف · Split letters', text: 'أ ب', onclick: (e) => { e.stopPropagation(); const on = front.classList.toggle('split'); front.textContent = on ? clust(t).map(c => c.replace(/\u0652/g, '\u06E1')).join(' ') : stretched; fitFront(front, on ? fl : fw); } });
         const card = el('div', { class: 'ocrflip', style: `width:${cw}px;height:${ch}px;left:${x}px;top:${y}px;transform:rotate(${(Math.random() * 10 - 5).toFixed(1)}deg)` },
-          el('div', { class: 'ocrback', text: '؟' }), el('div', { class: 'ocrfront', dir: 'rtl', text: t }));
+          el('div', { class: 'ocrback', text: '؟' }), front, letbtn);
         card.onclick = () => card.classList.toggle('up');
         board.append(card);
+        fitFront(front, fw);
       });
       count.textContent = n + ' كلمة';
     }
