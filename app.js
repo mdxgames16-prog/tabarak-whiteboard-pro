@@ -89,7 +89,7 @@ const S = {
   tr: { src: '', out: '', target: 'auto', auto: true, busy: false, engine: '', err: '' },
   tafsirSlug: 'ar-tafsir-muyassar',
   qhl: [], qbm: [],
-  quran: { surah: 1, query: '', showEn: true },
+  quran: { surah: 1, query: '', showEn: true, tajweed: false },
   doc: null,                  // loaded doc runtime
 };
 
@@ -245,7 +245,7 @@ function selectionInfo() {
   let ctx = { type: 'none', text };
   const ar = (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement).closest('.ar[data-key]');
   const tl = node.closest('.textLayer');
-  if (ar) ctx = { type: 'quran', text, ar, range: r };
+  if (ar && !S.quran.tajweed) ctx = { type: 'quran', text, ar, range: r };
   else if (tl) ctx = { type: 'pdf', text, page: tl.closest('.page'), range: r };
   return ctx;
 }
@@ -291,6 +291,7 @@ function addQuranHl(ctx, color) {
 }
 function paintArabic(node, row) {
   const key = row[0] + ':' + row[1], txt = row[4];
+  if (S.quran.tajweed && window.QURAN_TAJ && window.QURAN_TAJ[key]) { node.innerHTML = window.QURAN_TAJ[key]; return; }
   const hs = S.qhl.filter(h => h.s === row[0] && h.a === row[1]).sort((x, y) => x.start - y.start);
   let pos = 0; node.textContent = '';
   for (const h of hs) {
@@ -343,12 +344,18 @@ function ayahCard(row, opts = {}) {
       el('button', { class: 'cardsbtn', title: 'Turn this ayah into word cards', text: '🃏 تحويلها لكلمات', onclick: (e) => { e.stopPropagation(); window.quranCards && window.quranCards([row]); } }),
       el('button', { class: 'cardsbtn', title: 'Turn the whole mushaf page of this ayah into word cards', text: '🃏 كل الصفحة', onclick: (e) => { e.stopPropagation(); window.quranCards && window.quranCards(AYAT.filter(r => r[2] === row[2])); } }),
       el('button', { text: 'Tafsir', onclick: (e) => { e.stopPropagation(); selectAyah(row[0], row[1]); switchTab('tafsir'); } }),
-      el('button', { text: 'Highlight ayah', onclick: (e) => { e.stopPropagation(); S.qhl.push({ id: uid(), s: row[0], a: row[1], start: 0, end: row[4].length, color: '#ffe45e', text: row[4] }); DB.set('qhl', S.qhl); renderQuran(); } }),
+      S.quran.tajweed ? '' : el('button', { text: 'Highlight ayah', onclick: (e) => { e.stopPropagation(); S.qhl.push({ id: uid(), s: row[0], a: row[1], start: 0, end: row[4].length, color: '#ffe45e', text: row[4] }); DB.set('qhl', S.qhl); renderQuran(); } }),
       el('button', { class: S.qbm.includes(key) ? 'bm' : '', text: S.qbm.includes(key) ? '★ Bookmarked' : '☆ Bookmark', onclick: (e) => { e.stopPropagation(); toggleBm(key); } }),
       opts.open ? el('button', { text: 'Open in surah', onclick: (e) => { e.stopPropagation(); gotoAyah(row[0], row[1]); } }) : ''));
   return card;
 }
-function openQuran() { setView('quran'); renderQuran(); }
+function loadTaj() { return new Promise((res, rej) => { if (window.QURAN_TAJ) return res(); const sc = document.createElement('script'); sc.src = 'data/tajweed-data.js?v=20261203c'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
+function openQuran(taj) {
+  taj = taj === true;
+  const go = () => { S.quran.tajweed = taj; setView('quran'); renderQuran(); };
+  if (taj && !window.QURAN_TAJ) { toast('Loading the coloured text…', 3000); loadTaj().then(go).catch(() => toast('Could not load the coloured text. Check the internet connection.', 5000)); } else go();
+}
+const TAJ_LEGEND = [['#8E1B1B','مد لازم · 6 حركات'],['#E53935','مد واجب · 4-5 حركات'],['#F26B1D','مد جائز · 2/4/6'],['#D98A1F','مد طبيعي · حركتان'],['#1E9E5A','غنّة · إخفاء · إدغام بغنة · إقلاب'],['#1E88E5','قلقلة'],['#9A9A9A','لا يُنطق · إدغام بلا غنة']];
 function renderQuran() {
   if (window.VREC) VREC.stopActive();
   const v = $('#quranView'); const keepScroll = $('#main').scrollTop; v.textContent = '';
@@ -363,6 +370,7 @@ function renderQuran() {
     RECITERS.map(r => el('option', { value: r.id, text: '🎧 ' + r.name }))); rsel.value = S.reciter || 'ar.alafasy';
   v.append(el('div', { class: 'qbar' }, surahSel, q, el('button', { class: 'btn', text: 'Search', onclick: () => { S.quran.query = q.value.trim(); renderQuran(); $('#main').scrollTop = 0; } }),
     pg, el('label', { class: 'small' }, en, ' English'), rsel));
+  if (S.quran.tajweed) v.append(el('div', { class: 'tjlegend', dir: 'rtl' }, el('b', { text: 'ألوان التجويد · ' }), ...TAJ_LEGEND.map(x => el('span', { class: 'tjk' }, el('i', { style: 'background:' + x[0] }), x[1]))));
   if (S.quran.query) {
     const qs = S.quran.query; let hits = [];
     if (/[\u0600-\u06FF]/.test(qs)) { if (!NORM) NORM = AYAT.map(r => normAr(r[5])); const nq = normAr(qs); AYAT.forEach((r, i) => { if (NORM[i].includes(nq)) hits.push(r); }); }
@@ -387,7 +395,7 @@ function setView(v) {
   $('#welcome').hidden = v !== 'welcome'; $('#quranView').hidden = v !== 'quran'; $('#docView').hidden = v !== 'doc'; $('#boardView').hidden = v !== 'board';
   $('#main').style.overflow = (v === 'doc' || v === 'board') ? 'hidden' : 'auto';
   $('#tabPageAyat').hidden = !(v === 'doc' && S.doc && S.doc.mushaf.on);
-  $('#btnQuran').classList.toggle('on', v === 'quran');
+  $('#btnQuran').classList.toggle('on', v === 'quran' && !S.quran.tajweed); $('#btnQuranT').classList.toggle('on', v === 'quran' && S.quran.tajweed);
   renderLib(); renderTabs();
   if (S.tab === 'pageayat' && $('#tabPageAyat').hidden) S.tab = 'translate';
   switchTab(S.tab);
@@ -423,7 +431,8 @@ $('#addFiles').onchange = (e) => { addFiles([...e.target.files]); e.target.value
 ['dragover', 'dragenter'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); document.body.classList.add('drop'); }));
 ['dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); if (ev === 'drop' || e.target === document.documentElement) document.body.classList.remove('drop'); }));
 document.addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files.length) addFiles([...e.dataTransfer.files]); });
-$('#btnQuran').onclick = openQuran;
+$('#btnQuran').onclick = () => openQuran(false);
+$('#btnQuranT').onclick = () => openQuran(true);
 $('#btnSide').onclick = () => $('#side').classList.toggle('hide');
 $('#btnPanel').onclick = () => $('#panel').classList.toggle('hide');
 

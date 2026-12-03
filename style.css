@@ -255,3 +255,12 @@ body:has(#cardsView) #btnOverlay{display:none!important}
 .shelfitem{font-size:12px;padding:6px 8px;margin:1px 0 1px 16px;width:calc(100% - 16px)}
 .shelfempty{font-size:12px;color:#999;padding:2px 8px 8px}
 .bobjtext{padding:8px 10px;line-height:1.4;white-space:pre-wrap;word-break:break-word;unicode-bidi:plaintext;min-height:1.4em}
+
+.libitem.quran.taj{background:linear-gradient(90deg,#fff1e6,#fff)}
+.tjlegend{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 12px;margin:6px 0;background:#fffbea;border:1px solid #e8d9a0;border-radius:8px;font-size:14px}
+.tjk{display:inline-flex;align-items:center;gap:5px}.tjk i{width:14px;height:14px;border-radius:50%;display:inline-block}
+.ar i[class^=tj-]{font-style:normal}
+.tj-madda_necessary{color:#8E1B1B}.tj-madda_obligatory{color:#E53935}.tj-madda_permissible{color:#F26B1D}.tj-madda_normal{color:#D98A1F}
+.tj-ghunnah,.tj-ikhafa,.tj-ikhafa_shafawi,.tj-idgham_ghunnah,.tj-idgham_shafawi,.tj-iqlab{color:#1E9E5A}
+.tj-qalqaqah{color:#1E88E5}
+.tj-ham_wasl,.tj-laam_shamsiyah,.tj-slnt,.tj-idgham_wo_ghunnah,.tj-idgham_mutajanisayn,.tj-idgham_mutaqaribayn{color:#9A9A9A}
