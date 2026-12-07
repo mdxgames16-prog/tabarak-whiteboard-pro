@@ -264,3 +264,15 @@ body:has(#cardsView) #btnOverlay{display:none!important}
 .tj-ghunnah,.tj-ikhafa,.tj-ikhafa_shafawi,.tj-idgham_ghunnah,.tj-idgham_shafawi,.tj-iqlab{color:#1E9E5A}
 .tj-qalqaqah{color:#1E88E5}
 .tj-ham_wasl,.tj-laam_shamsiyah,.tj-slnt,.tj-idgham_wo_ghunnah,.tj-idgham_mutajanisayn,.tj-idgham_mutaqaribayn{color:#9A9A9A}
+/* ---- quick applause button (fixed, bottom of the screen) ---- */
+#btnApplause{position:fixed;left:264px;bottom:18px;z-index:29;width:44px;height:44px;border-radius:50%;
+  border:0;background:var(--cyan);color:#fff;font-size:22px;line-height:1;padding:0;
+  display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px #0005;
+  -webkit-tap-highlight-color:transparent;transition:transform .08s ease,background .12s ease}
+#btnApplause:active{transform:scale(.92);background:#1786ad}
+body:has(#side.hide) #btnApplause{left:14px}
+@media (max-width:1000px){#btnApplause{left:214px}}
+@media (max-width:800px){#btnApplause{left:12px;bottom:14px;width:40px;height:40px;font-size:20px}
+  body:has(#panel:not(.hide)) #btnApplause{bottom:calc(55vh + 12px)}}
+
+#fxLayer{position:fixed;inset:0;width:100%;height:100%;z-index:45;pointer-events:none}

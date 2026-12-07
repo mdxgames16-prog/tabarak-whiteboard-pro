@@ -349,7 +349,7 @@ function ayahCard(row, opts = {}) {
       opts.open ? el('button', { text: 'Open in surah', onclick: (e) => { e.stopPropagation(); gotoAyah(row[0], row[1]); } }) : ''));
   return card;
 }
-function loadTaj() { return new Promise((res, rej) => { if (window.QURAN_TAJ) return res(); const sc = document.createElement('script'); sc.src = 'data/tajweed-data.js?v=20261206c'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
+function loadTaj() { return new Promise((res, rej) => { if (window.QURAN_TAJ) return res(); const sc = document.createElement('script'); sc.src = 'data/tajweed-data.js?v=20261207a'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
 function openQuran(taj) {
   taj = taj === true;
   const go = () => { S.quran.tajweed = taj; setView('quran'); renderQuran(); };
