@@ -245,7 +245,7 @@ function selectionInfo() {
   let ctx = { type: 'none', text };
   const ar = (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement).closest('.ar[data-key]');
   const tl = node.closest('.textLayer');
-  if (ar && !S.quran.tajweed) ctx = { type: 'quran', text, ar, range: r };
+  if (ar) ctx = { type: 'quran', text, ar, range: r };
   else if (tl) ctx = { type: 'pdf', text, page: tl.closest('.page'), range: r };
   return ctx;
 }
@@ -313,10 +313,46 @@ function hlAyahBtn(row) {
     }
   });
 }
+/* The coloured (tajweed) text carries exactly the same characters as the plain text, so a
+   saved highlight lands on the same letters there too: the same qhl records drive both views.
+   In the coloured view the highlight is drawn as a background behind the coloured letters
+   (never over them) and slightly lighter, so the tajweed colours stay readable. */
+function softHl(c) {
+  const m = /^#([0-9a-f]{6})$/i.exec(c || ''); if (!m) return c;
+  const n = parseInt(m[1], 16);
+  return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',.42)';
+}
+function tajHl(html, txt, hs) {
+  const on = new Array(txt.length).fill('');
+  hs.forEach(h => { const st = Math.max(0, h.start), en = Math.min(txt.length, h.end); for (let i = st; i < en; i++) if (!on[i]) on[i] = h.color; });
+  let out = '', off = 0;
+  const piece = (s, open, close) => {
+    let i = 0, res = '';
+    while (i < s.length) {
+      const c = on[off + i]; let j = i + 1;
+      while (j < s.length && on[off + j] === c) j++;
+      const t = s.slice(i, j);
+      res += c ? open + '<mark class="hl" style="background:' + softHl(c) + '">' + t + '</mark>' + close : open + t + close;
+      i = j;
+    }
+    off += s.length; return res;
+  };
+  const re = /<i class="([^"]+)">([^<]*)<\/i>/g; let last = 0, m;
+  while ((m = re.exec(html))) {
+    out += piece(html.slice(last, m.index), '', '');
+    out += piece(m[2], '<i class="' + m[1] + '">', '</i>');
+    last = re.lastIndex;
+  }
+  out += piece(html.slice(last), '', '');
+  return out;
+}
 function paintArabic(node, row) {
   const key = row[0] + ':' + row[1], txt = row[4];
-  if (S.quran.tajweed && window.QURAN_TAJ && window.QURAN_TAJ[key]) { node.innerHTML = window.QURAN_TAJ[key]; return; }
   const hs = S.qhl.filter(h => h.s === row[0] && h.a === row[1]).sort((x, y) => x.start - y.start);
+  if (S.quran.tajweed && window.QURAN_TAJ && window.QURAN_TAJ[key]) {
+    node.innerHTML = hs.length ? tajHl(window.QURAN_TAJ[key], txt, hs) : window.QURAN_TAJ[key];
+    return;
+  }
   let pos = 0; node.textContent = '';
   for (const h of hs) {
     const st = Math.max(h.start, pos), en = Math.min(h.end, txt.length); if (en <= st) continue;
@@ -368,12 +404,12 @@ function ayahCard(row, opts = {}) {
       el('button', { class: 'cardsbtn', title: 'Turn this ayah into word cards', text: '🃏 تحويلها لكلمات', onclick: (e) => { e.stopPropagation(); window.quranCards && window.quranCards([row]); } }),
       el('button', { class: 'cardsbtn', title: 'Turn the whole mushaf page of this ayah into word cards', text: '🃏 كل الصفحة', onclick: (e) => { e.stopPropagation(); window.quranCards && window.quranCards(AYAT.filter(r => r[2] === row[2])); } }),
       el('button', { text: 'Tafsir', onclick: (e) => { e.stopPropagation(); selectAyah(row[0], row[1]); switchTab('tafsir'); } }),
-      S.quran.tajweed ? '' : hlAyahBtn(row),
+      hlAyahBtn(row),
       el('button', { class: S.qbm.includes(key) ? 'bm' : '', text: S.qbm.includes(key) ? '★ Bookmarked' : '☆ Bookmark', onclick: (e) => { e.stopPropagation(); toggleBm(key); } }),
       opts.open ? el('button', { text: 'Open in surah', onclick: (e) => { e.stopPropagation(); gotoAyah(row[0], row[1]); } }) : ''));
   return card;
 }
-function loadTaj() { return new Promise((res, rej) => { if (window.QURAN_TAJ) return res(); const sc = document.createElement('script'); sc.src = 'data/tajweed-data.js?v=20261207b'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
+function loadTaj() { return new Promise((res, rej) => { if (window.QURAN_TAJ) return res(); const sc = document.createElement('script'); sc.src = 'data/tajweed-data.js?v=20261207c'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
 function openQuran(taj) {
   taj = taj === true;
   const go = () => { S.quran.tajweed = taj; setView('quran'); renderQuran(); };
