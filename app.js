@@ -289,6 +289,30 @@ function addQuranHl(ctx, color) {
   S.qhl.push({ id: uid(), s, a, start, end, color, text: ar.textContent.slice(start, end) });
   DB.set('qhl', S.qhl); renderQuran(); if (S.tab === 'marks') renderTab(); toast('Highlighted');
 }
+/* Ayah highlight button: one tap highlights the whole ayah; a second tap removes every
+   highlight on that ayah (duplicates from the old double-tap included) and nothing else.
+   The ayah text, the page, the translation and the bookmarks are untouched. */
+function ayahHasHl(s, a) { return S.qhl.some(h => h.s === s && h.a === a); }
+function clearAyahHl(s, a) {
+  const n = S.qhl.length;
+  S.qhl = S.qhl.filter(h => !(h.s === s && h.a === a));
+  if (S.qhl.length !== n) DB.set('qhl', S.qhl);
+  renderQuran(); if (S.tab === 'marks') renderTab();
+}
+function hlAyahBtn(row) {
+  const s = row[0], a = row[1], has = ayahHasHl(s, a);
+  return el('button', {
+    class: has ? 'hlbtn on' : 'hlbtn',
+    title: has ? 'امسح الهايلايت · Remove the highlight' : 'ظلّل الآية · Highlight this ayah',
+    text: has ? 'Remove highlight' : 'Highlight ayah',
+    onclick: (e) => {
+      e.stopPropagation();
+      if (ayahHasHl(s, a)) { clearAyahHl(s, a); toast('Highlight removed'); return; }
+      S.qhl.push({ id: uid(), s, a, start: 0, end: row[4].length, color: '#ffe45e', text: row[4] });
+      DB.set('qhl', S.qhl); renderQuran(); if (S.tab === 'marks') renderTab();
+    }
+  });
+}
 function paintArabic(node, row) {
   const key = row[0] + ':' + row[1], txt = row[4];
   if (S.quran.tajweed && window.QURAN_TAJ && window.QURAN_TAJ[key]) { node.innerHTML = window.QURAN_TAJ[key]; return; }
@@ -344,12 +368,12 @@ function ayahCard(row, opts = {}) {
       el('button', { class: 'cardsbtn', title: 'Turn this ayah into word cards', text: '🃏 تحويلها لكلمات', onclick: (e) => { e.stopPropagation(); window.quranCards && window.quranCards([row]); } }),
       el('button', { class: 'cardsbtn', title: 'Turn the whole mushaf page of this ayah into word cards', text: '🃏 كل الصفحة', onclick: (e) => { e.stopPropagation(); window.quranCards && window.quranCards(AYAT.filter(r => r[2] === row[2])); } }),
       el('button', { text: 'Tafsir', onclick: (e) => { e.stopPropagation(); selectAyah(row[0], row[1]); switchTab('tafsir'); } }),
-      S.quran.tajweed ? '' : el('button', { text: 'Highlight ayah', onclick: (e) => { e.stopPropagation(); S.qhl.push({ id: uid(), s: row[0], a: row[1], start: 0, end: row[4].length, color: '#ffe45e', text: row[4] }); DB.set('qhl', S.qhl); renderQuran(); } }),
+      S.quran.tajweed ? '' : hlAyahBtn(row),
       el('button', { class: S.qbm.includes(key) ? 'bm' : '', text: S.qbm.includes(key) ? '★ Bookmarked' : '☆ Bookmark', onclick: (e) => { e.stopPropagation(); toggleBm(key); } }),
       opts.open ? el('button', { text: 'Open in surah', onclick: (e) => { e.stopPropagation(); gotoAyah(row[0], row[1]); } }) : ''));
   return card;
 }
-function loadTaj() { return new Promise((res, rej) => { if (window.QURAN_TAJ) return res(); const sc = document.createElement('script'); sc.src = 'data/tajweed-data.js?v=20261207a'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
+function loadTaj() { return new Promise((res, rej) => { if (window.QURAN_TAJ) return res(); const sc = document.createElement('script'); sc.src = 'data/tajweed-data.js?v=20261207b'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
 function openQuran(taj) {
   taj = taj === true;
   const go = () => { S.quran.tajweed = taj; setView('quran'); renderQuran(); };
