@@ -1,4 +1,4 @@
-const V='tabarak-pro-v6-h';
+const V='tabarak-pro-v6-i';
 const FILES=['./','index.html','style.css?v=20261208b','app.js?v=20261208b','tools.js?v=20261208b','pptx.js?v=20261208b','voicerec.js?v=20261208b','ocrcards.js?v=20261208b','board.js?v=20261208b','drive.js?v=20261208b','auth.js?v=20261208b','usage-log.js?v=20261208b','materials/materials.js?v=20261208b','manifest.webmanifest','img/logo.png','img/icon-192.png','img/icon-512.png','lib/pdf.min.js','lib/pdf.worker.min.js','lib/jszip.min.js','lib/Amiri.ttf','lib/AmiriQuran.ttf','lib/UthmanicHafs.woff2','data/quran-data.js?v=20261208b'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{const ks=await caches.keys();const old=ks.filter(x=>x!==V);await Promise.all(old.map(x=>caches.delete(x)));await self.clients.claim();if(old.length){const cs=await self.clients.matchAll({type:'window'});await Promise.all(cs.map(c=>c.navigate(c.url)));}})())});
