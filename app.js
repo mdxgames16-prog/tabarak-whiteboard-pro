@@ -65,7 +65,7 @@ const DB = {
 const META = window.QURAN_META;      // [n, ar name, en name, en meaning, count, type]
 const AYAT = window.QURAN_AYAT;      // [s, a, page, juz, uthmani, simple, english]
 const ayahIndex = new Map(); AYAT.forEach((r, i) => ayahIndex.set(r[0] + ':' + r[1], i));
-const normAr = (s) => s.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u08D3-\u08FF]/g, '').replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه');
+const normAr = (s) => s.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u08D3-\u08FF\u2060]/g, '').replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه');
 let NORM = null;
 const TAFSIRS = [
   { slug: 'ar-tafsir-muyassar', name: 'التفسير الميسر (Al-Muyassar)', lang: 'ar', id: 38, by: 'Al-Tafsir al-Muyassar (concise Arabic tafsir)' },
@@ -409,7 +409,7 @@ function ayahCard(row, opts = {}) {
       opts.open ? el('button', { text: 'Open in surah', onclick: (e) => { e.stopPropagation(); gotoAyah(row[0], row[1]); } }) : ''));
   return card;
 }
-function loadTaj() { return new Promise((res, rej) => { if (window.QURAN_TAJ) return res(); const sc = document.createElement('script'); sc.src = 'data/tajweed-data.js?v=20261207c'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
+function loadTaj() { return new Promise((res, rej) => { if (window.QURAN_TAJ) return res(); const sc = document.createElement('script'); sc.src = 'data/tajweed-data.js?v=20261208a'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
 function openQuran(taj) {
   taj = taj === true;
   const go = () => { S.quran.tajweed = taj; setView('quran'); renderQuran(); };
