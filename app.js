@@ -409,7 +409,7 @@ function ayahCard(row, opts = {}) {
       opts.open ? el('button', { text: 'Open in surah', onclick: (e) => { e.stopPropagation(); gotoAyah(row[0], row[1]); } }) : ''));
   return card;
 }
-function loadTaj() { return new Promise((res, rej) => { if (window.QURAN_TAJ) return res(); const sc = document.createElement('script'); sc.src = 'data/tajweed-data.js?v=20261208a'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
+function loadTaj() { return new Promise((res, rej) => { if (window.QURAN_TAJ) return res(); const sc = document.createElement('script'); sc.src = 'data/tajweed-data.js?v=20261208b'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }); }
 function openQuran(taj) {
   taj = taj === true;
   const go = () => { S.quran.tajweed = taj; setView('quran'); renderQuran(); };
@@ -764,12 +764,76 @@ $('#restoreFile').onchange = async (e) => {
   } catch (err) { toast('Could not restore: ' + err.message, 5000); }
 };
 
+
+/* ---------- one-time migration of saved highlights to the Madinah (QPC Hafs) text ---------- */
+function hlClusters(t) {
+  const isMark = c => (c >= 0x064B && c <= 0x065F) || c === 0x0670 || c === 0x0640 || (c >= 0x06D6 && c <= 0x06ED) || c === 0x200C || c === 0x2060;
+  const cl = []; let cur = null;
+  for (let i = 0; i < t.length; i++) {
+    const c = t.charCodeAt(i);
+    if (c === 0x20 || c === 0x00A0) { cl.push({ s: i, e: i + 1, letter: 0x20 }); cur = null; continue; }
+    if (isMark(c) && cur) { cur.e = i + 1; continue; }
+    cur = { s: i, e: i + 1, letter: c }; cl.push(cur);
+  }
+  return cl;
+}
+function hlFold(c) {
+  if (c === 0x622 || c === 0x623 || c === 0x625 || c === 0x671 || c === 0x672) return 0x627;
+  if (c === 0x649 || c === 0x626) return 0x64A;
+  if (c === 0x624) return 0x648;
+  if (c === 0x629) return 0x647;
+  return c;
+}
+function hlMapRange(oldT, newT, start, end) {
+  const oc = hlClusters(oldT), nc = hlClusters(newT);
+  if (oc.length !== nc.length) return null;
+  for (let i = 0; i < oc.length; i++) if (hlFold(oc[i].letter) !== hlFold(nc[i].letter)) return null;
+  const mapOff = off => {
+    for (let i = 0; i < oc.length; i++) {
+      if (off >= oc[i].s && off <= oc[i].e) return nc[i].s + Math.min(off - oc[i].s, nc[i].e - oc[i].s);
+    }
+    return null;
+  };
+  const s2 = mapOff(start), e2 = mapOff(end);
+  if (s2 === null || e2 === null || e2 <= s2) return null;
+  return [s2, e2];
+}
+async function migrateHighlightsToQpc() {
+  try {
+    if (localStorage.getItem('qhl_v2_qpc')) return;
+    const list = (S.qhl || []).slice();
+    if (!list.length) { localStorage.setItem('qhl_v2_qpc', 'none'); return; }
+    await new Promise((res, rej) => {
+      if (window.QURAN_V1) return res();
+      const sc = document.createElement('script');
+      sc.src = 'data/quran-old.js?v=20261208b'; sc.onload = res; sc.onerror = rej;
+      document.head.appendChild(sc);
+    });
+    const V1 = window.QURAN_V1 || []; const idx = new Map();
+    AYAT.forEach((r, i) => idx.set(r[0] + ':' + r[1], i));
+    const out = []; let kept = 0, dropped = 0;
+    for (const h of list) {
+      const i = idx.get(h.s + ':' + h.a);
+      if (i == null || !V1[i]) { dropped++; continue; }
+      const m = hlMapRange(V1[i], AYAT[i][4], h.start, h.end);
+      if (!m) { dropped++; continue; }
+      out.push(Object.assign({}, h, { start: m[0], end: m[1], text: AYAT[i][4].slice(m[0], m[1]) }));
+      kept++;
+    }
+    await DB.set('qhl_v1_backup', list);
+    S.qhl = out; await DB.set('qhl', out);
+    localStorage.setItem('qhl_v2_qpc', JSON.stringify({ kept, dropped, at: Date.now() }));
+    console.log('[quran] highlights migrated to the Madinah text: kept ' + kept + ', left out ' + dropped + '; original list saved under qhl_v1_backup');
+  } catch (e) { console.warn('[quran] highlight migration skipped', e); }
+}
+
 /* ---------- start ---------- */
 (async function init() {
   try { await DB.open(); } catch (e) { $('#welcome').append(el('p', { style: 'color:#a22', text: 'This browser blocked storage, so nothing can be saved: ' + e }));
     return; }
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { }
   S.qhl = (await DB.get('qhl')) || []; S.qbm = (await DB.get('qbm')) || [];
+  await migrateHighlightsToQpc();
   S.tafsirSlug = (await DB.get('settings:tafsir')) || S.tafsirSlug;
   S.reciter = (await DB.get('settings:reciter')) || 'ar.alafasy';
   if (await DB.get('settings:hideTools')) document.body.classList.add('tools-hidden');

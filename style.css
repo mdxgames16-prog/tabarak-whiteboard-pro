@@ -1,5 +1,6 @@
 @font-face{font-family:"Amiri Quran";src:url(lib/AmiriQuran.ttf)}
 @font-face{font-family:"Amiri";src:url(lib/Amiri.ttf)}
+@font-face{font-family:"Hafs";src:url(lib/UthmanicHafs.woff2) format("woff2")}
 :root{--navy:#12304a;--cyan:#1fa6d8;--ivory:#f7f5ef;--card:#fff;--line:#dcd7c9;--ink:#1e2a33;--muted:#6b7780}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
@@ -63,12 +64,12 @@ select,input[type=text],input[type=number],input[type=search]{font:inherit;paddi
 #quranView{max-width:900px;margin:0 auto;padding:14px}
 .qbar{position:sticky;top:0;z-index:5;background:#ebe8de;padding:6px 0 8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .qbar input[type=search]{flex:1;min-width:180px}
-.bismillah{text-align:center;font-family:"Amiri Quran","Amiri",serif;font-size:32px;margin:14px 0}
+.bismillah{text-align:center;font-family:"Hafs","Amiri Quran","Amiri",serif;font-size:32px;margin:14px 0}
 .surahhead{text-align:center;background:var(--navy);color:#fff;border-radius:10px;padding:10px;margin:8px 0}
 .surahhead b{font-family:"Amiri",serif;font-size:30px;display:block}
 .ayah{background:#fff;border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:10px 14px}
 .ayah.sel{outline:3px solid var(--cyan)}
-.ayah .ar{direction:rtl;font-family:"Amiri Quran","Amiri",serif;line-height:2.3;text-align:right}
+.ayah .ar{direction:rtl;font-family:"Hafs","Amiri Quran","Amiri",serif;line-height:2.3;text-align:right}
 .ayah .num{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;border:2px solid var(--cyan);border-radius:50%;font-size:13px;font-family:"Segoe UI",sans-serif;margin:0 6px;color:var(--navy);direction:ltr}
 .ayah .en{color:#334;margin-top:4px;font-size:15px;line-height:1.5}
 .ayah .tools{display:flex;gap:6px;margin-top:6px;font-size:12px}
@@ -166,7 +167,7 @@ canvas.ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .bobjbody iframe{display:block;border:0}
 .bobjrz{position:absolute;right:0;bottom:0;width:20px;height:20px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 50%,#12304a88 50%)}
 .ayahcard{background:#fffdf6;padding:12px 14px 8px}
-.ayahcard .ac-ar{direction:rtl;text-align:right;font-family:"Amiri Quran","Amiri",serif;font-size:27px;line-height:2;color:#1e2a33}
+.ayahcard .ac-ar{direction:rtl;text-align:right;font-family:"Hafs","Amiri Quran","Amiri",serif;font-size:27px;line-height:2;color:#1e2a33}
 .ayahcard .ac-en{font-size:13.5px;color:#445;line-height:1.5;margin-top:6px}
 .ayahcard .ac-ref{font-size:11px;color:#8a7639;margin-top:6px;border-top:1px solid #e8ddc0;padding-top:4px}
 .inktext{position:absolute;z-index:5;background:transparent;border:1px dashed #1fa6d8;outline:none;font-family:"Segoe UI","Amiri",Tahoma,sans-serif;min-width:160px;padding:2px 4px}
