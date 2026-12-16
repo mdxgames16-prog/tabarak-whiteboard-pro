@@ -367,10 +367,19 @@ const RECITERS = [   /* add more reciters here; id = audio edition on cdn.islami
   { id: 'ar.husary', name: 'محمود خليل الحصري · Husary' },
   { id: 'ar.minshawi', name: 'محمد صديق المنشاوي · Minshawi' },
   { id: 'ar.mahermuaiqly', name: 'ماهر المعيقلي · Al Muaiqly' },
+  /* المصحف المعلم (teaching recitation) is not on the islamic.network CDN. everyayah hosts it
+     per ayah as SSSAAA.mp3, so this reciter carries its own folder name instead of a CDN edition. */
+  { id: 'husary-muallim', name: 'محمود خليل الحصري (المعلم) · Husary al-Muallim', everyayah: 'Husary_Muallim_128kbps' },
+  /* الشيخ يقرأ الآية ثم يعيدها الطفل بعده (ترديد الأطفال) — same everyayah folder layout. */
+  { id: 'minshawi-kids', name: 'محمد صديق المنشاوي (المعلم) · مع ترديد الأطفال · Minshawi with children', everyayah: 'Minshawy_Teacher_128kbps' },
 ];
 const AYAH_GLOBAL = (() => { const start = [0]; META.forEach((m, i) => start[i + 1] = start[i] + m[4]); return (s, a) => start[s - 1] + a; })();
 let QA = { audio: null, key: null, loop: false };
-function ayahAudioUrl(s, a) { return 'https://cdn.islamic.network/quran/audio/128/' + (S.reciter || 'ar.alafasy') + '/' + AYAH_GLOBAL(s, a) + '.mp3'; }
+function ayahAudioUrl(s, a) {
+  const r = RECITERS.find(x => x.id === (S.reciter || 'ar.alafasy')) || RECITERS[0];
+  if (r.everyayah) return 'https://everyayah.com/data/' + r.everyayah + '/' + String(s).padStart(3, '0') + String(a).padStart(3, '0') + '.mp3';
+  return 'https://cdn.islamic.network/quran/audio/128/' + r.id + '/' + AYAH_GLOBAL(s, a) + '.mp3';
+}
 function paintAudioBtns() {
   $$('.ayah .playbtn').forEach(b => { const k = b.closest('.ayah').dataset.key; b.textContent = (QA.key === k && QA.audio && !QA.audio.paused) ? '⏸ إيقاف مؤقت' : '▶ استماع'; });
   $$('.loopbtn').forEach(b => b.classList.toggle('on', QA.loop));
