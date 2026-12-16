@@ -372,12 +372,17 @@ const RECITERS = [   /* add more reciters here; id = audio edition on cdn.islami
   { id: 'husary-muallim', name: 'محمود خليل الحصري (المعلم) · Husary al-Muallim', everyayah: 'Husary_Muallim_128kbps' },
   /* الشيخ يقرأ الآية ثم يعيدها الطفل بعده (ترديد الأطفال) — same everyayah folder layout. */
   { id: 'minshawi-kids', name: 'محمد صديق المنشاوي (المعلم) · مع ترديد الأطفال · Minshawi with children', everyayah: 'Minshawy_Teacher_128kbps' },
+  /* الحصري مع ترديد الأطفال: لا توجد نسخة آية آية على أي CDN معروف، فقط ملف مضغوط فيه 6236 ملف SSSAAA.mp3
+     على archive.org، وأرشيف يقدّم ملفات الزيب الواحد برابط مباشر. */
+  { id: 'husary-kids', name: 'محمود خليل الحصري (المعلم) · مع ترديد الأطفال · Husary with children',
+    archive: 'https://archive.org/download/s20261018eeeeeeeeeeee/%D9%85%D8%B5%D8%AD%D9%81%20%D8%A7%D9%84%D8%AD%D8%B5%D8%B1%D9%8A%20%D9%85%D8%B9%D9%84%D9%85%20%D8%AA%D8%B1%D8%AF%D9%8A%D8%AF%20%D8%A7%D9%84%D8%A7%D8%B7%D9%81%D8%A7%D9%84%20%D9%85%D9%82%D8%B3%D9%85%20%D8%A2%D9%8A%D8%A7%D8%AA%20%D9%83%D8%A7%D9%85%D9%84%2064%20%D9%83%20%D8%A8.zip/' },
 ];
 const AYAH_GLOBAL = (() => { const start = [0]; META.forEach((m, i) => start[i + 1] = start[i] + m[4]); return (s, a) => start[s - 1] + a; })();
 let QA = { audio: null, key: null, loop: false };
 function ayahAudioUrl(s, a) {
   const r = RECITERS.find(x => x.id === (S.reciter || 'ar.alafasy')) || RECITERS[0];
   if (r.everyayah) return 'https://everyayah.com/data/' + r.everyayah + '/' + String(s).padStart(3, '0') + String(a).padStart(3, '0') + '.mp3';
+  if (r.archive) return r.archive + String(s).padStart(3, '0') + String(a).padStart(3, '0') + '.mp3';
   return 'https://cdn.islamic.network/quran/audio/128/' + r.id + '/' + AYAH_GLOBAL(s, a) + '.mp3';
 }
 function paintAudioBtns() {
