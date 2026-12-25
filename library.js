@@ -178,6 +178,256 @@ async function libBuildPDF(dataURLs) {
   const imgs = [];
   for (let i = 0; i < dataURLs.length; i++) {
     const img = new Image();
+/* Tabarak whiteboard — board library (folders, templates, last lesson) and PDF export.
+   Saved boards live in this browser's own storage, next to everything else the
+   whiteboard keeps. Nothing is uploaded anywhere. */
+
+const LIB = { sheet: null, items: [], filter: '', busy: false };
+
+function libEl(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+function libKey(id) { return 'lib:' + id; }
+
+/* ---------------- snapshots ---------------- */
+async function libThumb() {
+  try {
+    if (typeof liveCapture !== 'function') return '';
+    const f = await liveCapture();
+    if (!f || !f.d) return '';
+    const img = new Image();
+    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = f.d; });
+    const cv = document.createElement('canvas');
+    const w = 240, h = Math.round(w * img.naturalHeight / img.naturalWidth);
+    cv.width = w; cv.height = h;
+    cv.getContext('2d').drawImage(img, 0, 0, w, h);
+    return cv.toDataURL('image/jpeg', 0.6);
+  } catch (e) { return ''; }
+}
+function libSnapshot() {
+  return {
+    pages: JSON.parse(JSON.stringify(BD.pages)),
+    bg: BD.bg, pattern: BD.pattern, i: BD.i,
+  };
+}
+function libApply(snap) {
+  if (!snap || !snap.pages || !snap.pages.length) return false;
+  BD.pages = snap.pages.map(p => ({ strokes: p.strokes || [], objects: (p.objects || []).filter(o => o && o.kind) }));
+  BD.i = Math.min(snap.i || 0, BD.pages.length - 1);
+  if (window.BOARD_BG && BOARD_BG[snap.bg]) BD.bg = snap.bg;
+  if (window.PATTERNS && PATTERNS[snap.pattern]) BD.pattern = snap.pattern;
+  BD.hist = []; BD.redo = [];
+  if (BD.bgSel) BD.bgSel.value = BD.bg;
+  if (BD.patSel) BD.patSel.value = BD.pattern;
+  renderBg(); renderObjects(); renderInk(); updPageLbl(); bdSave();
+  return true;
+}
+
+/* keep a rolling copy so «آخر درس» always exists */
+let libLastT = 0;
+function libRemember() {
+  clearTimeout(libLastT);
+  let snap = null;
+  try {
+    const has = BD.pages.some(p => (p.strokes && p.strokes.length) || (p.objects && p.objects.length));
+    if (!has) return;
+    snap = libSnapshot();          /* take the copy now: the board may be cleared a moment later */
+  } catch (e) { return; }
+  libLastT = setTimeout(async () => {
+    try { snap.at = Date.now(); await DB.set('last-lesson', snap); } catch (e) { }
+  }, 2500);
+}
+
+/* ---------------- saved boards ---------------- */
+async function libList() {
+  const all = await DB.allKv();
+  const out = [];
+  Object.keys(all).forEach(k => {
+    if (k.indexOf('lib:') === 0) out.push(all[k]);
+  });
+  out.sort((a, b) => (b.at || 0) - (a.at || 0));
+  return out;
+}
+/* ---------------- asking inside the sheet, not with a browser popup ---------------- */
+function libAsk(msg, okLabel, danger) {
+  return new Promise(resolve => {
+    const host = LIB.sheet || document.getElementById('boardView') || document.body;
+    const wrap = libEl('div', 'lib-ask');
+    const card = libEl('div', 'lib-askcard');
+    card.append(libEl('p', 'lib-askmsg', msg));
+    const row = libEl('div', 'lib-askrow');
+    const no = libEl('button', 'lib-askno', 'إلغاء');
+    no.type = 'button';
+    const yes = libEl('button', 'lib-askyes' + (danger ? ' lib-danger' : ''), okLabel || 'تمام');
+    yes.type = 'button';
+    const done = v => { wrap.remove(); resolve(v); };
+    no.addEventListener('click', () => done(false));
+    yes.addEventListener('click', () => done(true));
+    wrap.addEventListener('click', e => { if (e.target === wrap) done(false); });
+    row.append(no, yes);
+    card.append(row);
+    wrap.append(card);
+    host.append(wrap);
+    requestAnimationFrame(() => wrap.classList.add('in'));
+  });
+}
+
+/* the save form: a name and a folder, typed right in the sheet */
+async function libSaveForm() {
+  const has = BD.pages.some(p => (p.strokes && p.strokes.length) || (p.objects && p.objects.length));
+  if (!has) { toast('السبورة فاضية — ارسم حاجة الأول'); return; }
+  LIB.saveForm = true;
+  await libRender();
+  const inp = LIB.sheet && LIB.sheet.querySelector('#libName');
+  if (inp) { try { inp.focus(); inp.select(); } catch (e) { } }
+}
+
+async function libSave(name, folder) {
+  const has = BD.pages.some(p => (p.strokes && p.strokes.length) || (p.objects && p.objects.length));
+  if (!has) { toast('السبورة فاضية — ارسم حاجة الأول'); return; }
+  name = (name || '').trim();
+  if (!name) { toast('اكتب اسم للسبورة الأول'); return; }
+  folder = (folder || '').trim() || 'دروسي';
+  try { localStorage.setItem('lib:lastfolder', folder); } catch (e) { }
+  LIB.saveForm = false;
+  toast('بحفظ السبورة…', 3000);
+  const thumb = await libThumb();
+  const snap = libSnapshot();
+  const id = 'b' + Date.now().toString(36);
+  await DB.set(libKey(id), {
+    id, name, folder,
+    at: Date.now(), thumb, pages: snap.pages.length, snap,
+  });
+  toast('اتحفظت في المكتبة ✓');
+  libRender();
+}
+function libSaveFormEl(items) {
+  const box = libEl('div', 'lib-saveform');
+  let lastFolder = '';
+  try { lastFolder = localStorage.getItem('lib:lastfolder') || ''; } catch (e) { }
+  const folders = [...new Set((items || []).map(i => i.folder).filter(Boolean))];
+  const field = (id, label, val, withList) => {
+    const l = libEl('label', 'lib-fl', label);
+    const i = document.createElement('input');
+    i.className = 'lib-in'; i.id = id; i.type = 'text'; i.dir = 'rtl';
+    i.value = val;
+    if (withList) i.setAttribute('list', 'libFolders');
+    l.append(i);
+    return l;
+  };
+  let defName = 'درس جديد';
+  try { defName = 'درس ' + new Date().toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' }); } catch (e) { }
+  box.append(field('libName', 'اسم السبورة · Board name', defName, false));
+  box.append(field('libFolder', 'الفولدر · Folder', lastFolder || folders[0] || 'دروسي', true));
+  const dl = document.createElement('datalist');
+  dl.id = 'libFolders';
+  folders.forEach(f => { const o = document.createElement('option'); o.value = f; dl.append(o); });
+  box.append(dl);
+  const row = libEl('div', 'lib-askrow');
+  const no = libEl('button', 'lib-askno', 'إلغاء');
+  no.type = 'button';
+  const go = libEl('button', 'lib-askyes', 'احفظ');
+  go.type = 'button';
+  no.addEventListener('click', () => { LIB.saveForm = false; libRender(); });
+  go.addEventListener('click', () => {
+    libSave(box.querySelector('#libName').value, box.querySelector('#libFolder').value);
+  });
+  row.append(no, go);
+  box.append(row);
+  box.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go.click(); } });
+  return box;
+}
+
+async function libOpen(id) {
+  const rec = await DB.get(libKey(id));
+  if (!rec || !rec.snap) { toast('مش لاقي السبورة دي'); return; }
+  if (!(await libAsk('تفتح «' + rec.name + '»؟ السبورة اللي على الشاشة هتتغيّر.', 'افتح'))) return;
+  libApply(rec.snap);
+  libClose();
+  toast('فتحت «' + rec.name + '» ✓');
+}
+async function libDelete(id) {
+  const rec = await DB.get(libKey(id));
+  if (!rec) return;
+  if (!(await libAsk('تحذف «' + rec.name + '» من المكتبة؟ مش هينفع ترجعها.', 'احذف', true))) return;
+  await DB.del(libKey(id));
+  libRender();
+}
+
+/* ---------------- templates ---------------- */
+const LIB_TEMPLATES = [
+  { key: 'blank', name: 'سبورة بيضاء', en: 'Blank board', bg: 'white', pattern: 'plain' },
+  { key: 'lined', name: 'سطور', en: 'Lined', bg: 'cream', pattern: 'lines' },
+  { key: 'grid', name: 'شبكة', en: 'Grid', bg: 'white', pattern: 'grid' },
+  { key: 'dark', name: 'سبورة سوداء', en: 'Black board', bg: 'black', pattern: 'plain' },
+  { key: 'green', name: 'سبورة خضراء', en: 'Green board', bg: 'green', pattern: 'plain' },
+];
+async function libTemplate(t) {
+  if (!(await libAsk('تبدأ سبورة جديدة («' + t.name + '»)؟ اللي على الشاشة هيتشال — بس هيفضل في «آخر درس».', 'ابدأ'))) return;
+  libRemember();
+  BD.pages = [{ strokes: [], objects: [] }];
+  BD.i = 0; BD.hist = []; BD.redo = [];
+  BD.bg = t.bg; BD.pattern = t.pattern;
+  if (BD.bgSel) BD.bgSel.value = BD.bg;
+  if (BD.patSel) BD.patSel.value = BD.pattern;
+  if (isDarkBg(BD.bg)) BD.color = '#ffffff'; else BD.color = '#111111';
+  renderBg(); renderObjects(); renderInk(); updPageLbl(); bdSave();
+  libClose();
+  toast('سبورة جديدة ✓');
+}
+
+/* ---------------- PDF (many pages, one file) ---------------- */
+async function libPDF() {
+  if (LIB.busy) return;
+  LIB.busy = true;
+  toast('بجهّز الـ PDF…', 6000);
+  const wasPage = BD.i;
+  try {
+    if (typeof presSet === 'function' && window.PRES && PRES.mode) presSet(null);
+    const pages = [];
+    for (let i = 0; i < BD.pages.length; i++) {
+      gotoPage(i);
+      await new Promise(r => setTimeout(r, 120));
+      const f = await liveCapture();
+      if (f && f.d) pages.push(f.d);
+    }
+    gotoPage(wasPage);
+    if (!pages.length) { toast('مفيش صفحات تتصدّر'); LIB.busy = false; return; }
+    const blob = await libBuildPDF(pages);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'tabarak-board-' + new Date().toISOString().slice(0, 10) + '.pdf';
+    document.body.append(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    toast('الـ PDF نزل (' + pages.length + ' صفحة) ✓', 4000);
+  } catch (e) {
+    toast('حصلت مشكلة في الـ PDF: ' + (e.message || e), 5000);
+  }
+  LIB.busy = false;
+}
+
+function libB64ToBytes(b64) {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function libBuildPDF(dataURLs) {
+  const enc = new TextEncoder();
+  const parts = [];
+  let size = 0;
+  const put = (d) => { const b = (typeof d === 'string') ? enc.encode(d) : d; parts.push(b); size += b.length; return size; };
+  const offsets = [];              // offsets[objNum] = byte offset
+  const obj = (num, body, stream) => {
+    offsets[num] = size;
+    put(num + ' 0 obj\n' + body + '\n');
+    if (stream) { put('stream\n'); put(stream); put('\nendstream\n'); }
+    put('endobj\n');
+  };
+
+  /* every page: one image object + one content object */
+  const imgs = [];
+  for (let i = 0; i < dataURLs.length; i++) {
+    const img = new Image();
     await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = dataURLs[i]; });
     imgs.push({ bytes: libB64ToBytes(dataURLs[i].split(',')[1]), w: img.naturalWidth, h: img.naturalHeight });
   }
@@ -223,7 +473,7 @@ async function libBuildPDF(dataURLs) {
 }
 
 /* ---------------- the sheet ---------------- */
-function libClose() { if (LIB.sheet) { LIB.sheet.remove(); LIB.sheet = null; } }
+function libClose() { LIB.saveForm = false; if (LIB.sheet) { LIB.sheet.remove(); LIB.sheet = null; } }
 async function libSheet() {
   if (LIB.sheet) { libClose(); return; }
   const host = document.getElementById('boardView');
@@ -271,8 +521,8 @@ async function libRender() {
     b.type = 'button';
     const when = last.at ? new Date(last.at).toLocaleString('ar-EG') : '';
     b.append(libEl('span', 'lib-lastt', 'افتح آخر درس'), libEl('small', '', when + ' · ' + last.pages.length + ' صفحة'));
-    b.addEventListener('click', () => {
-      if (!confirm('ترجع لآخر درس؟ اللي على الشاشة هيتشغيّر.')) return;
+    b.addEventListener('click', async () => {
+      if (!(await libAsk('ترجع لآخر درس؟ اللي على الشاشة هيتشغيّر.', 'ارجع'))) return;
       libApply(last); libClose(); toast('رجعت لآخر درس ✓');
     });
     lw.append(b);
@@ -284,11 +534,15 @@ async function libRender() {
   const wrap = libEl('div', 'lib-block');
   const hRow = libEl('div', 'lib-hrow');
   hRow.append(libEl('div', 'lib-h', 'سبوري · My boards'));
-  const saveB = libEl('button', 'lib-save', '＋ احفظ السبورة');
-  saveB.type = 'button';
-  saveB.addEventListener('click', libSave);
-  hRow.append(saveB);
+  if (!LIB.saveForm) {
+    const saveB = libEl('button', 'lib-save', '＋ احفظ السبورة');
+    saveB.type = 'button';
+    saveB.addEventListener('click', libSaveForm);
+    hRow.append(saveB);
+  }
   wrap.append(hRow);
+
+  if (LIB.saveForm) wrap.append(libSaveFormEl(items));
 
   if (!items.length) {
     wrap.append(libEl('p', 'lib-empty', 'لسه مفيش سبورات محفوظة. اضغط «احفظ السبورة» عشان تحتفظ باللي على الشاشة وترجعله بعدين.'));
@@ -432,6 +686,24 @@ function libInstall() {
 .lib-del{position:absolute;top:5px;left:5px;width:22px;height:22px;border-radius:50%;border:0;
   background:#d62828;color:#fff;font-size:11px;opacity:.85}
 .lib-empty{font-size:12.5px;color:#6b7780;background:#fff;border:1px dashed #dcd7c9;border-radius:12px;padding:14px;line-height:1.6}
+.lib-saveform{background:#fff;border:1px solid #c9a44a80;border-radius:12px;padding:10px 11px 11px;
+  box-shadow:0 2px 12px #00000012;display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.lib-fl{display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:700;color:#6b7780;letter-spacing:.2px}
+.lib-in{border:1px solid #dcd7c9;border-radius:9px;padding:9px 11px;font-size:14px;color:#12304a;
+  background:#fbfaf6;font-family:inherit;width:100%;box-sizing:border-box}
+.lib-in:focus{outline:2px solid #1fa6d855;border-color:#1fa6d8;background:#fff}
+.lib-ask{position:absolute;inset:0;z-index:20;background:#0b1a2766;display:flex;align-items:center;
+  justify-content:center;padding:18px;opacity:0;transition:opacity .15s ease}
+.lib-ask.in{opacity:1}
+.lib-askcard{background:#fff;border-radius:14px;padding:14px 15px 12px;max-width:330px;width:100%;
+  box-shadow:0 14px 44px #0000003d;transform:translateY(6px);transition:transform .15s ease}
+.lib-ask.in .lib-askcard{transform:none}
+.lib-askmsg{margin:0 0 11px;font-size:13.5px;line-height:1.6;color:#12304a}
+.lib-askrow{display:flex;gap:8px;justify-content:flex-start}
+.lib-askno,.lib-askyes{border:0;border-radius:10px;padding:10px 15px;font-size:13px;font-weight:700;font-family:inherit}
+.lib-askno{background:#eef0f2;color:#41525c}
+.lib-askyes{background:#1fa6d8;color:#fff}
+.lib-askyes.lib-danger{background:#d62828}
 .ptool.lib-tool.on{background:#1fa6d8;border-color:#1fa6d8;color:#fff}
 @media (max-width:520px){.lib-tplitem{width:92px;height:68px}.lib-grid{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}}
 `;
