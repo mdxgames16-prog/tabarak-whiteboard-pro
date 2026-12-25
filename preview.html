@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>(function(){var B='20261217b';try{if(localStorage.getItem('ta_build')!==B){localStorage.setItem('ta_build',B);if(navigator.serviceWorker){navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}).then(function(){return window.caches?caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}):0}).then(function(){location.reload()})}}}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>معاينة · سبورة تبارك برو — حسابات المدرسين | Tabarak Pro</title>
+<link rel="stylesheet" href="style.css?v=20261208b">
+<link rel="stylesheet" href="live.css?v=20261225a">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/icon-192.png">
+<meta name="theme-color" content="#12304a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+</head>
+<body>
+<header id="top">
+  <button id="btnSide" class="icon" title="Library">☰</button>
+  <img src="img/logo.png" alt="Tabarak Academy" class="logo">
+  <div class="title"><b>سبورة تبارك أكاديمي</b><span>Tabarak Academy Whiteboard</span></div>
+  <div class="spacer"></div>
+  <span id="storeInfo" class="muted small"></span>
+  <span id="buildTag" class="muted small" title="App version">v20261217b</span>
+  <button id="btnBackup" class="ghost" title="Save your highlights and notes to a file">Backup notes</button>
+  <button id="btnRestore" class="ghost">Restore</button>
+  <input type="file" id="restoreFile" accept=".json" hidden>
+  <button id="btnTeacher" class="ghost" title="Teacher sign-in">👨‍🏫 دخول المدرس</button>
+  <button id="btnPanel" class="icon" title="Side panel">▤</button>
+</header>
+
+<nav id="docTabs" dir="rtl" aria-label="Open books"></nav>
+
+<div id="layout">
+  <aside id="side">
+    <button id="btnBoard" class="libitem board"><span>🧑‍🏫</span><div><b>Whiteboard · سبورة</b><small>Pen · marker · eraser · pages</small></div></button>
+    <button id="btnQuran" class="libitem quran"><span>📖</span><div><b>القرآن الكريم</b><small>Quran · search · tafsir</small></div></button>
+    <button id="btnQuranT" class="libitem quran taj"><span>🌈</span><div><b>القرآن الكريم · ملوّن</b><small>Coloured tajweed Quran · search · tafsir</small></div></button>
+    <a id="btnQuranPdf" class="libitem quran taj" href="https://drive.google.com/file/d/1oZbcvKCMx2lxMJdxMzHQGERji-eF1L-B/view" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span>📕</span><div><b>المصحف المجود · الأصل</b><small>Original coloured mushaf (PDF, opens from Drive)</small></div></a>
+    <div class="sidehead">ماتيريال أكاديمية تبارك · Tabarak materials</div>
+    <div id="shelf"></div>
+    <div class="sidehead">مكتبي · My books</div>
+    <div id="libList"></div>
+    <label class="addbtn">＋ Add books / materials
+      <input type="file" id="addFiles" multiple accept=".pdf,.pptx,.ppt,.png,.jpg,.jpeg,.webp,.gif,.txt,.md,.html,.htm" hidden>
+    </label>
+    <div class="sidehead">Teaching tools · أدوات التدريس</div>
+    <button id="btnStudents" class="gdbtn">🧑‍🎓 الطلاب والنقاط · Students</button>
+    <button id="btnWheel" class="gdbtn">🎡 عجلة الأسماء · Name wheel</button>
+    <button id="btnSounds" class="gdbtn">🔊 مؤثرات صوتية · Sounds</button>
+    <button id="btnRecord" class="gdbtn">🎥 تسجيل الدرس · Record</button>
+    <button id="btnVoice" class="gdbtn">🎤 تسجيل صوت الطالب · Voice</button>
+    <button id="btnXO" class="gdbtn">❌⭕ إكس أو · X-O</button>
+    <button id="btnMemory" class="gdbtn">🎴 ذاكرة الحروف · Memory</button>
+    <div class="sidehead">Quick links · اختصارات</div>
+    <a class="gdbtn linkbtn" href="https://www.jfjannah.au/home" target="_blank" rel="noopener">🕹 ألعاب الجنة · Journey for Jannah</a>
+    <a class="gdbtn linkbtn" href="https://wordwall.net/" target="_blank" rel="noopener">🎮 وورد وول · Wordwall</a>
+    <a class="gdbtn linkbtn" href="https://quran.com/" target="_blank" rel="noopener">📖 Quran.com</a>
+    <a class="gdbtn linkbtn" href="https://sunnah.com/" target="_blank" rel="noopener">📚 Sunnah.com</a>
+    <a class="gdbtn linkbtn" href="https://shamela.ws/" target="_blank" rel="noopener">📜 المكتبة الشاملة · Shamela</a>
+    <div class="sidehead">Google Drive</div>
+    <button id="gdOpen" class="gdbtn">☁ Open from Drive…</button>
+    <button id="gdBoard" class="gdbtn">☁ Save whiteboard to Drive</button>
+    <button id="gdNotes" class="gdbtn">☁ Save notes to Drive</button>
+    <button id="gdRestore" class="gdbtn">☁ Load notes / board from Drive</button>
+    <p class="small muted pad">Drive only shows the files you choose. Files you open from Drive are copied onto this device, so they work offline.</p>
+    <p class="small muted pad">PDF, images and text files. Everything is saved inside this browser on this device, so it is still here next time.</p>
+    <div id="dropHint" class="small muted pad">You can also drop files anywhere on this window.</div>
+  </aside>
+
+  <main id="main">
+    <div id="welcome">
+      <img src="img/logo.png" alt="" class="biglogo">
+      <h1>سبورة تبارك أكاديمي</h1>
+      <p>Open the Quran from the left, or add a book or material. Everything you add is saved permanently on this device.</p>
+    </div>
+    <section id="quranView" hidden></section>
+    <section id="docView" hidden></section>
+    <section id="boardView" hidden></section>
+  </main>
+
+  <aside id="panel">
+    <nav id="tabs">
+      <button data-tab="translate" class="on">Translate</button>
+      <button data-tab="tafsir">Tafsir</button>
+      <button data-tab="marks">Marks</button>
+      <button data-tab="pageayat" id="tabPageAyat" hidden>Page ayat</button>
+    </nav>
+    <div id="tabBody"></div>
+  </aside>
+</div>
+
+<button id="btnOverlay" hidden title="Draw or write over this page with a pen">✏️ Draw on page</button>
+<div id="selbar" hidden>
+  <button data-act="translate">Translate</button>
+  <span id="hlColors">
+    <button data-hl="#ffe45e" style="background:#ffe45e" title="Yellow"></button>
+    <button data-hl="#8de08d" style="background:#8de08d" title="Green"></button>
+    <button data-hl="#ffa6c9" style="background:#ffa6c9" title="Pink"></button>
+    <button data-hl="#8fd3ff" style="background:#8fd3ff" title="Blue"></button>
+  </span>
+</div>
+<button id="btnApplause" title="تصفيق · Applause" aria-label="Applause">👏</button>
+<div id="toast" hidden></div>
+
+<script src="lib/pdf.min.js"></script>
+<script src="lib/pdf.worker.min.js"></script>
+<script src="lib/jszip.min.js"></script>
+<script src="data/quran-data.js?v=20261208b"></script>
+<script src="app.js?v=20261216c"></script>
+<script src="tools.js?v=20261208b"></script>
+<script src="pptx.js?v=20261208b"></script>
+<script src="voicerec.js?v=20261208b"></script>
+<script src="ocrcards.js?v=20261208b"></script>
+<script src="board.js?v=20261208b"></script>
+<script src="drive.js?v=20261208b"></script>
+<script src="materials.js?v=20261217b"></script>
+<script src="live-core.js?v=20261225a"></script>
+<script src="live.js?v=20261225a"></script>
+<script type="module" src="auth.js?v=20261208b"></script>
+<script src="usage-log.js?v=20261208b"></script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>سبورة تبارك — درس مباشر</title>
+<link rel="icon" href="img/icon-192.png">
+<link rel="stylesheet" href="live.css?v=20261225a">
+<meta name="theme-color" content="#12304a">
+</head>
+<body class="st-body">
+
+<div id="stTop">
+  <img src="img/logo.png" alt="" id="stLogo">
+  <div class="st-title"><b>سبورة تبارك</b><span id="stSub">درس مباشر</span></div>
+  <div class="spacer"></div>
+  <span id="stDot" class="st-dot" title="الحالة"></span>
+  <span id="stState" class="st-state">بنتوصل…</span>
+  <button id="stSound" class="st-iconbtn" title="الصوت">🔊</button>
+</div>
+
+<div id="stWrap">
+  <div id="stBoardWrap">
+  <div id="stBoard">
+    <img id="stFrame" alt="سبورة الدرس">
+    <canvas id="stInk"></canvas>
+    <canvas id="stMine"></canvas>
+  </div>
+  </div>
+  <div id="stTools"></div>
+</div>
+
+<div id="stBar" hidden>
+  <button class="st-c" data-c="#d62828" style="background:#d62828"></button>
+  <button class="st-c" data-c="#1565c0" style="background:#1565c0"></button>
+  <button class="st-c" data-c="#1b8a3a" style="background:#1b8a3a"></button>
+  <button class="st-c" data-c="#111111" style="background:#111111"></button>
+  <span class="st-sep"></span>
+  <button id="stSize" class="st-tool">✏️</button>
+  <button id="stUndo" class="st-tool">↩</button>
+  <button id="stClearMine" class="st-tool">🗑</button>
+  <span class="st-sep"></span>
+  <span id="stHint" class="st-hint">اكتب على السبورة</span>
+</div>
+
+<div id="stMsg">
+  <div class="st-card">
+    <h2>درس مباشر · سبورة تبارك</h2>
+    <p id="stMsgText">اكتب الكود اللي المدرس بعتهولك.</p>
+    <form id="stForm">
+      <input id="stCode" dir="ltr" autocomplete="off" spellcheck="false" placeholder="ABCD2345" maxlength="8">
+      <button type="submit">افتح الدرس</button>
+    </form>
+  </div>
+</div>
+
+<script src="live-core.js?v=20261225a"></script>
+<script type="module" src="live-student.js?v=20261225a"></script>
+</body>
+</html>
