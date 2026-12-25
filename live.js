@@ -468,3 +468,5 @@ function livePanel() {
 })();
 
 window.addEventListener('beforeunload', () => { if (LIVE.on) liveStop(true); });
+
+(function(){function move(){var b=document.getElementById('btnLive'),s=document.getElementById('side');if(!b||!s)return;if(b.className.indexOf('libitem')<0){b.className='libitem liveitem';b.innerHTML='<span>\uD83D\uDD17</span><div><b>\u062F\u0631\u0633 \u0645\u0628\u0627\u0634\u0631 \u00B7 Live lesson</b><small>\u0627\u0644\u0637\u0627\u0644\u0628 \u064A\u0641\u062A\u062D \u0631\u0627\u0628\u0637 \u0648\u064A\u0634\u0648\u0641 \u0627\u0644\u0633\u0628\u0648\u0631\u0629</small></div>';}if(s.firstElementChild!==b)s.insertBefore(b,s.firstElementChild);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',move);else move();setTimeout(move,600);})();
