@@ -98,6 +98,7 @@ function open(code) {
     let tools = null;
     try { tools = d.tools ? JSON.parse(d.tools) : null; } catch (e) { tools = null; }
     if (ST.ct && tools) ST.ct.apply(tools, true);
+    if (typeof d.showTools === 'boolean') { $('stTools').hidden = !d.showTools; layout(); }
     // writing permission
     const allow = !!d.allowWrite;
     if (allow !== ST.allowWrite) {
