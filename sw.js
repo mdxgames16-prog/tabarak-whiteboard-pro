@@ -1,4 +1,4 @@
-const V='tabarak-pro-v13';
+const V='tabarak-pro-v14';
 const FILES=['./','index.html','style.css?v=20261208b','app.js?v=20261216c','tools.js?v=20261208b','pptx.js?v=20261208b','voicerec.js?v=20261208b','ocrcards.js?v=20261208b','board.js?v=20261208b','drive.js?v=20261208b','auth.js?v=20261208b','usage-log.js?v=20261208b','materials.js?v=20261217b','manifest.webmanifest','img/logo.png','img/icon-192.png','img/icon-512.png','lib/pdf.min.js','lib/pdf.worker.min.js','lib/jszip.min.js','lib/Amiri.ttf','lib/AmiriQuran.ttf','lib/UthmanicHafs.woff2','data/quran-data.js?v=20261208b','live.css?v=20261225a','live-core.js?v=20261225a','live.js?v=20261225a','present.js?v=20261225b','magnets.js?v=20261226a','timer.js?v=20261227a','autoupdate.js?v=20261227a','library.js?v=20261225d','video.js?v=20261225e'];
 
 /* install: cache what we can, one file at a time, so a single missing file never
