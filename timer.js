@@ -96,16 +96,23 @@ function tmLoop() {
 
 /* where the toolbar ends, so nothing we add sits on top of his buttons */
 function tmTopOffset(host) {
-  const bar = host.querySelector('.padbar');
+  const bar = host.querySelector('.padbar') || host.querySelector('#dbar');
   if (!bar) return 8;
   const hr = host.getBoundingClientRect(), br = bar.getBoundingClientRect();
   return Math.max(6, Math.round(br.bottom - hr.top) + 6);
 }
 
 /* ---------------- the pill that stays on the board ---------------- */
+function tmHost() {
+  /* the board is one view and an open book is another: the timer has to follow him into both */
+  const doc = document.getElementById('docView');
+  if (doc && !doc.hidden && doc.offsetParent !== null) return doc;
+  return document.getElementById('boardView') || doc;
+}
 function tmShowPill() {
-  const host = document.getElementById('boardView');
+  const host = tmHost();
   if (!host) return;
+  if (TM.el && TM.el.parentNode !== host) { TM.el.remove(); TM.el = null; TM.face = null; }
   if (!TM.el) {
     const pill = tmEl('div', 'tm-pill');
     const face = tmEl('button', 'tm-face');
@@ -134,7 +141,7 @@ function tmShowPill() {
 /* ---------------- the panel ---------------- */
 function tmPanel() {
   if (TM.pop) { TM.pop.remove(); TM.pop = null; return; }
-  const host = document.getElementById('boardView');
+  const host = tmHost();
   if (!host) return;
   const pop = tmEl('div', 'tm-panel');
   pop.append(tmEl('div', 'tm-title', '⏱ مؤقت الحصة · Class timer'));
@@ -200,12 +207,35 @@ function tmInstall() {
   const anchor = row.firstChild;
   row.insertBefore(b, anchor);
 }
+/* the book view builds its own toolbar and rebuilds it on every page change */
+function tmInstallDoc() {
+  const bar = document.getElementById('dbar');
+  if (!bar || bar.querySelector('[data-tm]')) return;
+  const b = tmEl('button', 'tool tm-tool', '⏱ مؤقت');
+  b.type = 'button';
+  b.dataset.tm = 'timer';
+  b.title = 'مؤقت الحصة · Class timer';
+  b.addEventListener('click', () => tmPanel());
+  bar.append(b);
+}
+function tmWrapDocUI() {
+  if (typeof buildDocUI !== 'function' || buildDocUI.__tmWrapped) return;
+  const orig = buildDocUI;
+  const wrapped = function () {
+    const r = orig.apply(this, arguments);
+    try { tmInstallDoc(); tmSyncBtn(); } catch (e) { }
+    return r;
+  };
+  wrapped.__tmWrapped = true;
+  buildDocUI = wrapped;
+}
+
 function tmSyncBtn() {
-  const b = document.querySelector('[data-tm]');
-  if (!b) return;
   const live = TM.on && TM.left > 0;
-  b.classList.toggle('tm-live', live);
-  b.textContent = live ? '⏱ ' + tmFmt(TM.left) : '⏱ مؤقت';
+  document.querySelectorAll('[data-tm]').forEach(b => {
+    b.classList.toggle('tm-live', live);
+    b.textContent = live ? '⏱ ' + tmFmt(TM.left) : '⏱ مؤقت';
+  });
 }
 
 /* ---------------- what the students see in the live lesson ---------------- */
@@ -273,11 +303,14 @@ function timerDrawOnCanvas(ctx, W, H, k) {
 (function () {
   const boot = () => {
     tmInstall();
+    tmWrapDocUI();
+    tmInstallDoc();
     const host = document.getElementById('boardView');
     if (host && window.MutationObserver) {
       new MutationObserver(() => { if (!document.querySelector('[data-tm]')) tmInstall(); })
         .observe(host, { childList: true, subtree: true });
     }
+    setTimeout(() => { tmWrapDocUI(); tmInstallDoc(); }, 1600);
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
