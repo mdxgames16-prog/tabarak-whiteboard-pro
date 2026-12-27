@@ -146,6 +146,9 @@ async function liveCapture(targetCv, outScale) {
     ctx.restore();
   }
 
+  /* the class timer, drawn onto the same picture so students see the countdown */
+  try { if (typeof timerDrawOnCanvas === 'function') timerDrawOnCanvas(ctx, W, H, k); } catch (e) { }
+
   let d;
   if (targetCv) return { cv, vx: v.x, vy: v.y, vz: v.z, rw: r.width, rh: r.height };
   try { d = cv.toDataURL('image/jpeg', 0.6); } catch (e) { return null; }
