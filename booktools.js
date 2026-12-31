@@ -313,12 +313,14 @@ function btInstallTab() {
   const css = document.createElement('style');
   css.id = 'btCSS';
   css.textContent = `
-.bt-tab{position:absolute;top:52px;left:0;z-index:14;display:flex;flex-direction:column;align-items:center;gap:2px;
-  background:#12304a;color:#fff;border:0;border-radius:0 12px 12px 0;padding:8px 6px;font-family:inherit;
-  box-shadow:2px 2px 10px #00000033}
-.bt-tab span{font-size:15px;line-height:1}
-.bt-tab b{font-size:10px;font-weight:800;letter-spacing:.2px;writing-mode:vertical-rl;text-orientation:mixed}
-.bt-tab.open{background:#1fa6d8}
+.bt-tab{position:absolute;top:52px;left:4px;z-index:14;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:4px;min-width:40px;min-height:74px;
+  background:#12304a;color:#fff;border:0;border-radius:12px;padding:8px 7px;font-family:inherit;
+  box-shadow:0 4px 14px #00000040;touch-action:manipulation}
+.bt-tab span{font-size:19px;line-height:1}
+.bt-tab b{font-size:11px;font-weight:800;letter-spacing:.2px;writing-mode:vertical-rl;text-orientation:mixed;
+  line-height:1.05;white-space:nowrap}
+.bt-tab.open{background:#1fa6d8;box-shadow:0 0 0 3px #1fa6d855}
 .bt-bar{position:absolute;top:52px;left:0;right:0;z-index:15;margin:0 8px;background:#fff;border:1px solid #dcd7c9;
   border-radius:14px;box-shadow:0 16px 40px #0000003d;padding:10px;max-height:min(70vh,520px);overflow:auto}
 .bt-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 8px}
